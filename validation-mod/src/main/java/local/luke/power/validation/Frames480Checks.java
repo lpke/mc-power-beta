@@ -52,6 +52,10 @@ public final class Frames480Checks {
       case "quit" -> mc.scheduleStop();
       case "look" -> { mc.player.prevYaw = mc.player.yaw = Float.parseFloat(args[2]); mc.player.prevPitch = mc.player.pitch = Float.parseFloat(args[3]); }
       case "cave" -> cave(mc);
+      case "autosave" -> {
+        int ticks = (int)UiChecks.field(mc.world, "field_212");
+        log("FRAMES480 AUTOSAVE dimension=" + mc.player.dimensionId + " ticks=" + ticks);
+      }
       case "heights" -> {
         int x = (int)Math.floor(mc.player.x), z = (int)Math.floor(mc.player.z), surface = top(mc.world, x, z), floor = surface;
         while (floor > 1 && mc.world.method_1779(x, floor - 1, z) == net.minecraft.block.Material.WATER) floor--;

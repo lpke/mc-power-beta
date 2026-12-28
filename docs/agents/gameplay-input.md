@@ -54,6 +54,9 @@
   later ticks. Random ticks may skip only sections where nothing can tick, with the
   same position sequence. Run `frames-480 ticks` after changing these. Keep each
   autosave in one tick: splitting it could save an item in two chunks, or in neither.
+- The autosave interval must reach all three `World` constructors. List mixin targets in
+  full: a wildcard such as `<init>*` compiles, but its refmap entry names only one of them.
+  Check `frames-480 setup autosave` in a new world, in the Nether and after returning.
 - Snow layer replacement keeps native block placement and filled-bucket permissions,
   evaporation, callbacks and item exchange. Filled buckets target the clicked native
   snow directly. Do not introduce snow stacking, extra layers or new support rules.
