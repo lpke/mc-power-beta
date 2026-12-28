@@ -17,6 +17,15 @@ class BuiltinMusicTest {
     assertEquals("dragon_fish.ogg", BuiltinMusic.label("dragon_fish.ogg"));
     assertEquals("shuniji.ogg", BuiltinMusic.label("shuniji.ogg"));
   }
+  @Test void tracksResolveByStemWithOrWithoutThePrefixAndExtension() {
+    for (var track : BuiltinMusic.TRACKS) {
+      String stem = track.file().substring(0, track.file().length() - ".ogg".length());
+      for (String id : new String[]{track.id(), track.file(), stem, "music:" + stem, stem + ".mus"}) assertSame(track, BuiltinMusic.find(id), id);
+      assertNull(BuiltinMusic.find("other:" + track.file())); assertNull(BuiltinMusic.find("folder/" + track.file()));
+    }
+    assertNull(BuiltinMusic.find("")); assertNull(BuiltinMusic.find("music:")); assertNull(BuiltinMusic.find("calm1."));
+    assertEquals("calm1.mus", BuiltinMusic.filename("music:calm1.mus")); assertEquals("calm1.mus", BuiltinMusic.filename("calm1.mus"));
+  }
   @Test void creativeTracksHaveASeparateGroupAndHistoricalIdsStayStable() {
     assertEquals(6, BuiltinMusic.TRACKS.stream().filter(BuiltinMusic.Track::creative).count());
     assertEquals("Beta / Creative", BuiltinMusic.find("music:creative4.ogg").group());

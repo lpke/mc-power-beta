@@ -2,6 +2,7 @@ package local.luke.power.ui;
 
 import java.util.*;
 import local.luke.power.config.Setting;
+import local.luke.power.config.SettingList;
 import local.luke.power.config.ColorSettings;
 import local.luke.power.config.InheritedColors;
 import org.lwjgl.input.Keyboard;
@@ -161,7 +162,7 @@ abstract class DraftEditorScreen extends UiScreen {
     else minecraft.setScreen(new ValueScreen(s, this, () -> valueChanged(s)));
   }
   private void openColour(Setting s) {
-    Setting colours = editingDraft().settings().stream().filter(value -> value.id.equals(HudEditorSettings.COLOURS)).findFirst().orElse(null);
+    Setting colours = SettingList.find(editingDraft().settings(), HudEditorSettings.COLOURS);
     minecraft.setScreen(new ColourScreen(this, s, ColorSettings.opacity(s, editingDraft().settings()), () -> valueChanged(s), colours));
   }
   private void slide(int x) {

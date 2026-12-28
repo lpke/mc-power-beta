@@ -31,7 +31,7 @@ public final class HudEditorScreen extends DraftEditorScreen {
 
   public HudEditorScreen(PowerOptionsScreen parent, String settingId) {
     super(parent, new SettingsDraft(parent.session().settings(), HudEditorSettings::contains));
-    preview = new HudPreview(draft,parent.session().settings().stream().filter(s->s.id.equals("maps.minimap")).findFirst().map(s->s.value.getAsBoolean()).orElse(false));
+    preview = new HudPreview(draft,parent.session().settings().on("maps.minimap"));
     reorder = new DebugReorder(draft, id -> {
       highlightedSetting = "";
       var line = DebugLines.find(id);

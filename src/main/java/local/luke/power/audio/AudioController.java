@@ -425,7 +425,7 @@ public final class AudioController {
 
   public static String musicLabel(String id) {
     MusicLibrary.Track track = trackMetadata(id);
-    return track == null ? BuiltinMusic.label(id.replaceFirst("^music:", "")) : track.name();
+    return track == null ? BuiltinMusic.label(BuiltinMusic.filename(id)) : track.name();
   }
 
   public static int trackVolume(String id) {
@@ -628,6 +628,10 @@ public final class AudioController {
             SCANNER);
   }
 
+  private static final int MAX_DEFERRED_TICKS = 9;
+  private static int deferredTicks;
+  private static String nowPlaying = "none";
+
   public static void tick(Minecraft mc) {
     client = mc;
     if (conversionRevision != Mp3Converter.revision()) { conversionRevision = Mp3Converter.revision(); reload(); }
@@ -661,6 +665,11 @@ public final class AudioController {
     SoundSystem system = system();
     UNDERWATER.context(mc, system);
     if (system == null) return;
+    // Music state can wait a few ticks. Asking the engine now would stall this frame until it finishes decoding.
+    boolean changingWorld = mc.world != musicWorld || (mc.world != null) != wasWorld;
+    if (SoundWorker.busy() && !changingWorld && deferredTicks < MAX_DEFERRED_TICKS) { deferredTicks++; return; }
+    int elapsedTicks = 1 + deferredTicks;
+    deferredTicks = 0;
     if (musicMuted()) muteMusic(system);
     progress.update(!paused && !MusicPreview.active() && system.playing("BgMusic"), System.nanoTime());
     MusicSeeking.Prepared seek = MusicSeeking.take();
@@ -712,7 +721,7 @@ public final class AudioController {
       if (system.playing("PowerBetaMenu")) system.pause("PowerBetaMenu");
       return;
     }
-    automaticMusic(mc, system);
+    automaticMusic(mc, system, elapsedTicks);
     if (AudioConfig.current().musicFadeMillis > 0 && !silenced && !currentMusic.isEmpty())
       system.setVolume("BgMusic", musicVolume(currentMusic));
     if (++cleanup >= 100) {
@@ -721,9 +730,9 @@ public final class AudioController {
     }
   }
 
-  private static void automaticMusic(Minecraft mc, SoundSystem system) {
+  private static void automaticMusic(Minecraft mc, SoundSystem system, int ticks) {
     if (waitingForQueued(system)) return;
-    if (menuCooldown > 0) menuCooldown--;
+    menuCooldown = Math.max(0, menuCooldown - ticks);
     if (silenced) {
       // SoundSystem may finish an older queued Play after Quiet's Stop.
       if (system.playing("BgMusic")) {
@@ -746,7 +755,7 @@ public final class AudioController {
     if (system.playing("streaming") || mc.options.musicVolume <= 0) return;
     var sound = (SoundManagerAccessor) mc.soundManager;
     if (remainingDelay() > 0) {
-      sound.power$countdown(Math.max(0, sound.power$countdown() - 1));
+      sound.power$countdown(Math.max(0, sound.power$countdown() - ticks));
       return;
     }
     if (menuCooldown > 0) return;
@@ -950,7 +959,10 @@ public final class AudioController {
 
   public static String nowPlaying() {
     SoundSystem s = system();
-    if (s == null) return "none";
+    if (s == null) return nowPlaying = "none";
+    return SoundWorker.busy() ? nowPlaying : (nowPlaying = playing(s));
+  }
+  private static String playing(SoundSystem s) {
     if (!paused && !silenced && !menuMusic.isBlank() && s.playing("PowerBetaMenu")) return musicLabel(menuMusic);
     if (!paused && !silenced && !currentMusic.isBlank() && s.playing("BgMusic")) return musicLabel(currentMusic);
     if (s.playing("streaming")) {

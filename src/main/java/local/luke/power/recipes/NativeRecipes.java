@@ -31,6 +31,32 @@ public final class NativeRecipes {
     }
     return List.copyOf(result);
   }
+  /**
+   * What the displays were built from. Recipes compare by identity and results also by content. Another texture pack
+   * reloads item tags and names.
+   */
+  private record Registry(List<?> crafting,Map<?,?> smelting,List<Integer> results,Map<Class<?>,Provider> providers,Object pack) {
+    static Registry current() {
+      var crafting=new ArrayList<Object>(class_148.method_538().method_541());
+      var smelting=new HashMap<Object,Object>(class_44.method_144().method_147());var results=new ArrayList<Integer>();
+      for(Object entry:crafting)if(entry instanceof class_160 recipe)try{result(recipe.method_2073(),results);}
+      catch(Exception unsafe){results.add(-1);} // Loading skips and reports it.
+      for(Object output:smelting.values())if(output instanceof ItemStack item)result(item,results);
+      var client=(net.minecraft.client.Minecraft)net.fabricmc.loader.api.FabricLoader.getInstance().getGameInstance();
+      return new Registry(crafting,smelting,results,Map.copyOf(PROVIDERS),client.field_2768.field_1175);
+    }
+    private static void result(ItemStack item,List<Integer> results) {
+      if(item!=null){results.add(item.itemId);results.add(item.count);results.add(item.getDamage());}
+    }
+  }
+  private static Registry loadedFrom;
+  private static List<RecipeDefinition> loaded=List.of();
+  /** Shared by every recipe book. Building the displays takes several frames, and registries rarely change. */
+  public static List<RecipeDefinition> current() {
+    var registry=Registry.current();
+    if(!registry.equals(loadedFrom)){loaded=load();loadedFrom=registry;}
+    return loaded;
+  }
   public static List<RecipeDefinition> load() {
     List<RecipeDefinition> result=new ArrayList<>();List<ItemStack> catalogue=catalogue();
     int index=0;

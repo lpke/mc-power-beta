@@ -5,6 +5,7 @@ import java.nio.ByteOrder;
 import local.luke.power.visual.VisualConfig;
 import net.mine_diver.smoothbeta.client.render.gl.VertexBuffer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.class_42;
 import net.minecraft.class_43;
 import net.minecraft.world.World;
 
@@ -50,6 +51,12 @@ public final class WaterTerrain {
   public static void endMesh() {
     if (meshDepth == 0 || meshThread != Thread.currentThread()) return;
     blockIds.end(); if (--meshDepth == 0) meshThread = null;
+  }
+  /** One native render pass over the section being built. Nested or unowned builds stay fully native. */
+  public static class_42 region(World world, int x, int y, int z, int maxX, int maxY, int maxZ) {
+    if (maxX - x != TerrainBlockCache.SIDE || maxY - y != TerrainBlockCache.SIDE || maxZ - z != TerrainBlockCache.SIDE
+        || !blockIds.owned(world) || mutating()) return new class_42(world, x, y, z, maxX, maxY, maxZ);
+    return new MeshRegion(blockIds, world, x, y, z, maxX, maxY, maxZ);
   }
   public static boolean meshing() { return meshDepth > 0 && meshThread == Thread.currentThread(); }
 

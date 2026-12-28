@@ -3,6 +3,7 @@ package local.luke.power.config.backend;
 import com.google.gson.*;
 import java.nio.file.*;
 import java.util.*;
+import java.util.function.Predicate;
 import local.luke.power.audio.*;
 import local.luke.power.config.*;
 import net.minecraft.client.Minecraft;
@@ -184,15 +185,16 @@ public final class AudioBackend implements Backend {
           "Volume in percent, multiplied by its category, Game sounds and Master volume.",
           List.of());
     }
-    entries.addAll(musicEntries(mc));
+    entries.addAll(musicEntries(mc, id -> true));
   }
 
-  private static List<Setting> musicEntries(Minecraft mc) {
+  private static List<Setting> musicEntries(Minecraft mc, Predicate<String> missing) {
     List<Setting> result = new ArrayList<>();
     AudioSettings settings = AudioConfig.current();
     Set<String> referenced = new LinkedHashSet<>(AudioController.music(mc));
     referenced.addAll(MusicRequests.tracks());
     for (String track : settings.musicTrackIds(referenced)) {
+      if (!missing.test("audio.sound." + track)) continue;
       String label = AudioController.musicLabel(track);
       result.add(new Setting("audio.sound." + track, "audio", "Audio", "Individual music tracks", label,
           "Track volume in percent, multiplied by the music and master volumes.",
@@ -203,7 +205,7 @@ public final class AudioBackend implements Backend {
   }
 
   public static boolean discoverMusic(ConfigSession session, Minecraft mc) {
-    return session.addDiscovered(musicEntries(mc));
+    return session.addDiscovered(musicEntries(mc, id -> session.find(id) == null));
   }
 
   private void add(

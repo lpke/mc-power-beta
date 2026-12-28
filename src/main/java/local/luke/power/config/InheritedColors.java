@@ -22,9 +22,9 @@ public final class InheritedColors {
   public static int inheritedRgb(Setting setting, Collection<Setting> settings) {
     if (!accepts(setting)) throw new IllegalArgumentException("This color cannot inherit");
     String parent = Catalog.metadata(setting.id).get("inheritsColor").getAsString();
-    return settings.stream().filter(value -> value.id.equals(parent)).findFirst()
-        .map(ColorSettings::rgb)
-        .orElseThrow(() -> new IllegalArgumentException("Missing inherited color: " + parent));
+    Setting color = SettingList.find(settings, parent);
+    if (color == null) throw new IllegalArgumentException("Missing inherited color: " + parent);
+    return ColorSettings.rgb(color);
   }
 
   public static void toggle(Setting setting, Collection<Setting> settings) {

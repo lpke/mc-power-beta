@@ -39,7 +39,7 @@ public final class ColourScreen extends UiScreen {
 
   public ColourScreen(PowerOptionsScreen parent, Setting setting) {
     this(parent, setting, ColorSettings.opacity(setting, parent.session().settings()), () -> parent.changed(setting),
-        parent.session().settings().stream().filter(s -> s.id.equals("interface.colours")).findFirst().orElse(null));
+        parent.session().find("interface.colours"));
   }
 
   public ColourScreen(net.minecraft.client.gui.screen.Screen parent, Setting setting, Runnable accepted) {

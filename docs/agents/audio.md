@@ -32,7 +32,10 @@
   and auditions cancel it. Failed starts keep the request and suppress retries until
   the queue changes or a new scan completes. Publish immutable source identity and
   URL observations from the sound command thread; do not read its mutable source map
-  or acquire decoder locks from the render thread. File availability belongs to the
+  or acquire decoder locks from the render thread. Paulscode shares one lock between
+  callers and decoding, so game threads queue commands through the lock-free
+  `SoundCommandQueueMixin` in order, wake the command thread with its semaphore rather
+  than an interrupt, and read `SoundWorker` before calls that would wait. File availability belongs to the
   scanner, and source startup confirms playback without per-frame filesystem probes.
   Previous during a between-track gap replays the last played track without
   moving back in history or consuming queued tracks. Paused tracks remain current.

@@ -11,6 +11,14 @@ Post-render limiter. The scope closes before flushing, so the flush cannot defer
 itself. Other threads, unscoped display calls, and uncapped rendering retain native
 swaps. No preference or new limiter is added.
 
+## Terrain rebuilds
+
+Beta checks its rebuild deadline only after overrunning it, and measures it from
+the end of the last world render, so streaming terrain pushed every capped frame
+late. `MeshPacing` measures from the last presentation instead. It learns how long
+a rebuild step and the rest of the frame take, then starts another step only when
+both still fit. Each frame makes at least one step. Uncapped frames keep Beta's rule.
+
 ## Validation and limits
 
 Compare actual Display.swapBuffers entry and return intervals in reversed paired

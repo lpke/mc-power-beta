@@ -2,6 +2,7 @@ package local.luke.power.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.*;
 import local.luke.power.render.FramePresentation;
+import local.luke.power.render.MeshPacing;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
@@ -17,6 +18,8 @@ public class FramePresentationMixin {
     try{original.call();}catch(RuntimeException|Error failure){FramePresentation.abortFrame();throw failure;}
     finally{FramePresentation.endUpdate();}
   }
+  @Inject(method="run",remap=false,at=@At(value="INVOKE",target="Lnet/minecraft/class_555;method_1844(F)V",remap=true,shift=At.Shift.AFTER))
+  private void power$rendered(CallbackInfo ci){MeshPacing.FRAME.rendered(System.nanoTime());}
   @Inject(method="run",remap=false,at=@At(value="INVOKE",target="Lnet/minecraft/client/Minecraft;logGlError(Ljava/lang/String;)V",remap=true,ordinal=1,shift=At.Shift.AFTER))
   private void power$present(CallbackInfo ci){FramePresentation.finishFrame();}
   @Inject(method="run",remap=false,at=@At("RETURN"))

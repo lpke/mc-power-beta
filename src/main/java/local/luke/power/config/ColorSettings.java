@@ -6,12 +6,17 @@ import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import local.luke.power.light.LightSettings;
 import local.luke.power.ui.ColorValue;
 
 /** Color controls share an edit boundary without changing their saved field IDs or types. */
 public final class ColorSettings {
+  private static final Pattern HEX = Pattern.compile("#?[0-9a-fA-F]{6}");
   private ColorSettings() {}
+
+  /** Every ending that {@link #opacity} pairs with an opacity setting of the same stem. */
+  private static final List<String> COLOR_SUFFIXES = List.of("Color", "Colour", "textColor", "color");
 
   private static ColorValue.Palette palette(Setting color) {
     return switch (color.id) {
@@ -23,9 +28,10 @@ public final class ColorSettings {
 
   public static boolean accepts(Setting setting) {
     if (palette(setting) != null || rawRgb(setting)) return true;
+    if (setting.kind != Setting.Kind.TEXT) return false;
     String id = setting.id.toLowerCase(Locale.ROOT);
-    return setting.kind == Setting.Kind.TEXT && (id.contains("color") || id.contains("colour"))
-        && setting.value.isJsonPrimitive() && setting.value.getAsString().matches("#?[0-9a-fA-F]{6}");
+    return (id.contains("color") || id.contains("colour"))
+        && setting.value.isJsonPrimitive() && HEX.matcher(setting.value.getAsString()).matches();
   }
 
   public static Setting opacity(Setting color, Collection<Setting> settings) {
@@ -35,12 +41,18 @@ public final class ColorSettings {
         : id.endsWith("textColor") ? id.substring(0, id.length() - "textColor".length()) + "opacity"
         : id.replaceFirst("(?:Color|Colour)$", "Opacity");
     if (paired.equals(id)) return null;
-    return settings.stream().filter(s -> s.id.equals(paired) && s.numeric()).findFirst().orElse(null);
+    Setting opacity = SettingList.find(settings, paired);
+    return opacity != null && opacity.numeric() ? opacity : null;
   }
 
   public static boolean hiddenOpacity(Setting setting, Collection<Setting> settings) {
     if (!setting.numeric() || !setting.id.toLowerCase(Locale.ROOT).endsWith("opacity")) return false;
-    return settings.stream().anyMatch(color -> opacity(color, settings) == setting);
+    String stem = setting.id.substring(0, setting.id.length() - "opacity".length());
+    for (String suffix : COLOR_SUFFIXES) {
+      Setting color = SettingList.find(settings, stem + suffix);
+      if (color != null && opacity(color, settings) == setting) return true;
+    }
+    return false;
   }
 
   public static List<Setting> linked(Setting color, Collection<Setting> settings) {

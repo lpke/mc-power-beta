@@ -49,6 +49,11 @@
 - Multidirectional sprinting applies to on-foot input. Retain forward-only swimming,
   sprint permissions, activation modes, stamina and combat limits. Normalize the
   movement-aligned jump impulse so diagonals gain no extra speed.
+- `ChunkAhead` loads one ring beyond Beta's nine chunks on the game thread. Movement
+  must never find a chunk missing; other loading repays any time over its budget on
+  later ticks. Random ticks may skip only sections where nothing can tick, with the
+  same position sequence. Run `frames-480 ticks` after changing these. Keep each
+  autosave in one tick: splitting it could save an item in two chunks, or in neither.
 - Snow layer replacement keeps native block placement and filled-bucket permissions,
   evaporation, callbacks and item exchange. Filled buckets target the clicked native
   snow directly. Do not introduce snow stacking, extra layers or new support rules.

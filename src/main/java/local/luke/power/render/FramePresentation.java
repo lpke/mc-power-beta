@@ -16,6 +16,8 @@ public final class FramePresentation {
   public static void finishFrame(){
     if(!swaps.finish())return;
     // Finish clears the scope before this call, so the deferred swap cannot defer itself.
+    long released=System.nanoTime();
     try{Display.swapBuffers();}catch(LWJGLException failure){throw new RuntimeException(failure);}
+    MeshPacing.FRAME.presented(released,System.nanoTime());
   }
 }

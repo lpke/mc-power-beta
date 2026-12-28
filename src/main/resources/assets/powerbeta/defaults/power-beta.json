@@ -585,7 +585,7 @@
         "showVersionTextIngame": false,
         "unlicensedCopy": false,
         "enableCustomVersionText": false,
-        "customVersionText": "Power Beta 4.7.5"
+        "customVersionText": "Power Beta 4.8.0"
       },
       "panoramaConfig": {
         "enablePanorma": true,

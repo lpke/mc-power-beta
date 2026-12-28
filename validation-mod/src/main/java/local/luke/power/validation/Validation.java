@@ -49,6 +49,7 @@ public final class Validation {
     Minimap441Checks.observe(mc);
     AutoMineChecks.observe(mc);
     Performance420Checks.tick(mc);
+    Frames480Checks.tick(mc);
     Smoothness470Checks.tick(mc);
     HeldLight400Checks.tick(mc);
     Forest241Capture.tick(mc);
@@ -161,6 +162,7 @@ public final class Validation {
       else if ((command.equals("spectator-inventory-401") || command.equals("spectator-inventory-404"))) SpectatorInventory401Checks.run(mc);
       else if (command.startsWith("debug-410")) Debug410Checks.run(mc,command.substring(9).trim());
       else if (command.startsWith("release-420 ")) Release420Checks.run(mc,command.substring(12));
+      else if (command.startsWith("frames-480 ")) Frames480Checks.run(mc, command.substring(11));
       else if (command.startsWith("performance-420 ")) Performance420Checks.run(mc, command.substring(16));
       else if (command.equals("vbo-421")) Vbo421Checks.run(mc);
       else if (command.equals("map-hot-421")) MapHot421Checks.run(mc);

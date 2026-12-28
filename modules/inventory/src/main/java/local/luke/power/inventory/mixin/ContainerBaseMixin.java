@@ -331,11 +331,18 @@ public abstract class ContainerBaseMixin extends Screen implements local.luke.po
 		}
 	}
 
-	@Unique private List<Object> powerInventory$craftState() {
-		List<Object> state = new ArrayList<>(container.slots.size() + 1);
-		for (Object entry : container.slots) state.add(InventoryStacks.data(((Slot) entry).getStack()));
-		state.add(InventoryStacks.data(minecraft.player.inventory.getCursorStack()));
+	/** A craft that succeeds always moves at least one item, so contents need no copy to detect a full inventory. */
+	@Unique private int[] powerInventory$craftState() {
+		int[] state = new int[(container.slots.size() + 1) * 3];
+		for (int slot = 0; slot < container.slots.size(); slot++)
+			powerInventory$craftState(state, slot, ((Slot) container.slots.get(slot)).getStack());
+		powerInventory$craftState(state, container.slots.size(), minecraft.player.inventory.getCursorStack());
 		return state;
+	}
+
+	@Unique private static void powerInventory$craftState(int[] state, int slot, ItemStack stack) {
+		if (stack == null) return;
+		state[slot * 3] = stack.itemId; state[slot * 3 + 1] = stack.getDamage(); state[slot * 3 + 2] = stack.count;
 	}
 
 	@Unique private boolean powerInventory_handleCtrlClickCrafting(int mouseX, int mouseY, int button, Slot clickedSlot) {
@@ -350,7 +357,7 @@ public abstract class ContainerBaseMixin extends Screen implements local.luke.po
 				if (clickedSlot.hasStack() && InventoryStacks.same(result, clickedSlot.getStack()) && numCrafted < maxStackSize) {
 					numCrafted += clickedSlot.getStack().count;
 					this.minecraft.interactionManager.clickSlot(this.container.syncId, clickedSlot.id, button, true, this.minecraft.player);
-					if (before.equals(powerInventory$craftState())) break;
+					if (java.util.Arrays.equals(before, powerInventory$craftState())) break;
 				} else {
 					break;
 				}
@@ -375,7 +382,7 @@ public abstract class ContainerBaseMixin extends Screen implements local.luke.po
 					if (clickedSlot.hasStack() && InventoryStacks.same(result, clickedSlot.getStack()) && numCrafted < maxStackSize) {
 						numCrafted += clickedSlot.getStack().count;
 						powerInventory_internalMouseClicked(mouseX, mouseY, button);
-						if (before.equals(powerInventory$craftState())) break;
+						if (java.util.Arrays.equals(before, powerInventory$craftState())) break;
 					} else {
 						break;
 					}
@@ -395,7 +402,7 @@ public abstract class ContainerBaseMixin extends Screen implements local.luke.po
 				var before = powerInventory$craftState();
 				if (!clickedSlot.hasStack() || !InventoryStacks.same(result, clickedSlot.getStack())) break;
 				powerInventory_internalMouseClicked(mouseX, mouseY, button);
-				if (before.equals(powerInventory$craftState())) break;
+				if (java.util.Arrays.equals(before, powerInventory$craftState())) break;
 			}
 			return true;
 		}

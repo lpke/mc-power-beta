@@ -54,7 +54,7 @@ public final class SortingPreferencesScreen extends UiScreen {
     refreshIcons();
   }
   private static Setting setting(ConfigSession session, String id) {
-    return session.settings().stream().filter(s -> s.id.equals(id)).findFirst().orElseThrow();
+    return session.get(id);
   }
   private void refreshIcons() {
     icons.clear();

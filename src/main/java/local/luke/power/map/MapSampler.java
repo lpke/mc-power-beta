@@ -4,6 +4,7 @@ import static local.luke.power.map.MapMath.*;
 
 import java.util.*;
 import local.luke.power.render.CullingTerrain;
+import local.luke.power.world.NativeSections;
 import net.minecraft.block.Block;
 import net.minecraft.block.Material;
 import net.minecraft.class_43;
@@ -13,9 +14,16 @@ import net.minecraft.world.World;
 
 /** Incremental native sampling. Never asks a chunk provider to load or generate terrain. */
 public final class MapSampler {
+  /** Revisit even unchanged terrain eventually, in case something edits storage without marking its chunk. */
+  private static final int UNCHANGED_REFRESH = 1200, IDLE_REBUILD = 10;
   private record Chunk(int x, int z) {}
+  /** When a chunk was surveyed. A saved chunk stays unmodified until another edit marks or resaves it. */
+  private record Survey(long tick, boolean unmodified, long saved) {
+    static Survey of(long tick, class_43 chunk) { return new Survey(tick, !chunk.field_967, chunk.field_970); }
+    boolean unchanged(class_43 chunk) { return unmodified && !chunk.field_967 && chunk.field_970 == saved; }
+  }
 
-  private final LinkedHashMap<Long, Long> sampled = new LinkedHashMap<>();
+  private final LinkedHashMap<Long, Survey> sampled = new LinkedHashMap<>();
   private final Map<Long, Integer> progress = new HashMap<>();
   private final ArrayDeque<Chunk> queue = new ArrayDeque<>();
   private final LinkedHashSet<Chunk> dirty = new LinkedHashSet<>();
@@ -24,6 +32,7 @@ public final class MapSampler {
   private World world;
   private String context = "";
   private Chunk current;
+  private Survey survey;
   private MapSamplingFocus focus;
   private int column,
       centerX = Integer.MIN_VALUE,
@@ -98,7 +107,8 @@ public final class MapSampler {
     int radius = Math.min(16, local.luke.power.controls.util.ModOptions.getRenderDistanceChunks());
     var nextFocus = MapSamplingFocus.of(mapView, cx, cz, radius);
     if (centerX != cx || centerZ != cz || !nextFocus.equals(focus)
-        || queue.isEmpty() && current == null || mapView != null && ticks - lastRebuild >= 20) {
+        || queue.isEmpty() && current == null && ticks - lastRebuild >= IDLE_REBUILD
+        || mapView != null && ticks - lastRebuild >= 20) {
       focus = nextFocus;
       lastRebuild = ticks;
       rebuild(cx, cz);
@@ -107,8 +117,7 @@ public final class MapSampler {
     // Live nearby terrain must refresh even while the peripheral survey is unfinished.
     for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
       var near = new Chunk(cx + dx, cz + dz);
-      if (!near.equals(current) && due(near) && !queue.contains(near)
-          && loaded(world, near.x, near.z) != null) {
+      if (!near.equals(current) && due(near.x, near.z) && !queue.contains(near)) {
         queue.addLast(near); admitted = true;
       }
     }
@@ -132,8 +141,11 @@ public final class MapSampler {
     boolean mapOpen = mc.currentScreen instanceof local.luke.power.ui.WorldMapScreen;
     int maxColumns = mapOpen ? settings.mapOpenColumns : settings.columnsPerTick;
     long timeBudget = mapOpen ? (long)(settings.mapOpenBudget * 1_000_000) : 1_500_000L;
-    var touched = new LinkedHashMap<Key, MapTile>();
+    var touched = new LinkedHashSet<MapTile>();
     int attempts = 0;
+    // A chunk lies inside one tile, so both lookups last until the next chunk.
+    class_43 chunk = null;
+    MapTile tile = null;
     while (columnsLastTick < maxColumns && attempts++ < maxColumns + 64) {
       if (System.nanoTime() - start >= timeBudget) break;
       if (current == null) {
@@ -141,41 +153,56 @@ public final class MapSampler {
         if (current == null) break;
         column = progress.getOrDefault(chunkKey(current.x, current.z), 0);
         progress.remove(chunkKey(current.x, current.z));
+        chunk = null;
       }
-      class_43 chunk = loaded(world, current.x, current.z);
       if (chunk == null) {
-        progress.remove(chunkKey(current.x, current.z));
-        current = null;
-        continue;
+        chunk = loaded(world, current.x, current.z);
+        if (chunk == null) {
+          progress.remove(chunkKey(current.x, current.z));
+          current = null;
+          continue;
+        }
+        tile = cache.sample(key(world.dimension.id, layer, 0, current.x * 16, current.z * 16, context));
+        if (tile == null) {
+          park();
+          continue;
+        }
+        // Edits during the survey mark the chunk again, so its state is read first.
+        if (column == 0) survey = Survey.of(ticks, chunk);
       }
       int bx = current.x * 16 + (column & 15), bz = current.z * 16 + (column >> 4);
-      MapTile tile = cache.sample(key(world.dimension.id, layer, 0, bx, bz, context));
-      if (tile == null) {
-        park();
-        continue;
-      }
       long before = tile.revision;
       sample(world, chunk, tile, bx, bz, window);
-      if (tile.revision != before) touched.put(tile.key, tile);
+      if (tile.revision != before) touched.add(tile);
       columnsLastTick++;
       column++;
       if (column == 256) {
-        sampled.put(chunkKey(current.x, current.z), ticks);
+        // A survey resumed after parking has no single starting state, so it stays due as usual.
+        sampled.put(chunkKey(current.x, current.z), new Survey(ticks, survey != null && survey.unchanged(chunk), chunk.field_970));
+        survey = null;
         current = null;
       }
     }
-    touched.values().forEach(cache::changed);
+    touched.forEach(cache::changed);
     while (sampled.size() > 4096) sampled.remove(sampled.keySet().iterator().next());
     nanosLastTick = System.nanoTime() - start;
   }
 
-  private boolean due(Chunk chunk) {
-    return ticks - sampled.getOrDefault(chunkKey(chunk.x, chunk.z), Long.MIN_VALUE / 2)
-        >= MapConfig.current().refreshSeconds * 20L;
+  private boolean due(int x, int z) {
+    Survey last = sampled.get(chunkKey(x, z));
+    if (last != null && ticks - last.tick < MapConfig.current().refreshSeconds * 20L) return false;
+    class_43 chunk = loaded(world, x, z);
+    return chunk != null && (last == null || ticks - last.tick >= UNCHANGED_REFRESH || !last.unchanged(chunk));
+  }
+
+  private long surveyed(Chunk chunk) {
+    Survey last = sampled.get(chunkKey(chunk.x, chunk.z));
+    return last == null ? Long.MIN_VALUE / 2 : last.tick;
   }
 
   private void park() {
     if (column > 0) progress.put(chunkKey(current.x, current.z), column);
+    survey = null;
     queue.remove(current);
     queue.addLast(current);
     current = null;
@@ -185,16 +212,14 @@ public final class MapSampler {
     centerX = cx;
     centerZ = cz;
     if (current != null && column > 0) progress.put(chunkKey(current.x, current.z), column);
+    survey = null;
     queue.clear();
     current = null;
     int radius = Math.min(16, local.luke.power.controls.util.ModOptions.getRenderDistanceChunks());
     var chunks = new ArrayList<Chunk>();
     for (int z = -radius; z <= radius; z++)
       for (int x = -radius; x <= radius; x++) {
-        int px = cx + x, pz = cz + z;
-        long last = sampled.getOrDefault(chunkKey(px, pz), Long.MIN_VALUE / 2);
-        if (ticks - last >= MapConfig.current().refreshSeconds * 20L
-            && loaded(world, px, pz) != null) chunks.add(new Chunk(px, pz));
+        if (due(cx + x, cz + z)) chunks.add(new Chunk(cx + x, cz + z));
       }
     queue.addAll(chunks);
     order(cx, cz);
@@ -209,7 +234,7 @@ public final class MapSampler {
   private Comparator<Chunk> priority(int cx, int cz) {
     return Comparator.comparingInt((Chunk c) -> focus.tier(c.x, c.z, cx, cz,
         sampled.containsKey(chunkKey(c.x, c.z))))
-        .thenComparingLong(c -> sampled.getOrDefault(chunkKey(c.x, c.z), Long.MIN_VALUE / 2))
+        .thenComparingLong(this::surveyed)
         .thenComparingLong(c -> focus.distance(c.x, c.z, cx, cz));
   }
 
@@ -220,7 +245,7 @@ public final class MapSampler {
   private void sample(World world, class_43 chunk, MapTile tile, int x, int z, CaveWindow window) {
     int lx = x & 15, lz = z & 15;
     int bottom = window == null ? 0 : window.bottom();
-    int y = window == null ? 127 : window.floor(
+    int y = window == null ? NativeSections.top(chunk) : window.floor(
         py -> solid(chunk.method_859(lx, py, lz)),
         py -> visible(chunk.method_859(lx, py, lz)));
     y = CaveWindow.descend(y, bottom, py -> !visible(chunk.method_859(lx, py, lz)));
@@ -247,8 +272,9 @@ public final class MapSampler {
       if (y < bottom) break;
       int layerId = chunk.method_859(lx, y, lz);
       Block surface = Block.BLOCKS[layerId];
-      int color = palette.surfaceColor(surface, world, x, y, z);
-      int nativeColor = MapPalette.nativeColor(surface, world, x, y, z);
+      int tint = MapPalette.tint(surface, world, x, y, z);
+      int color = palette.surfaceColor(surface, world, x, y, z, tint);
+      int nativeColor = MapPalette.nativeColor(surface, world, x, y, z, tint);
       double alpha = (color >>> 24) / 255.0;
       double lightThroughWater = (9 + Math.max(0, 15 - waterOpacity)) / 24.0;
       double weight = remaining * alpha * lightThroughWater;

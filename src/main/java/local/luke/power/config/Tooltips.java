@@ -3,9 +3,11 @@ package local.luke.power.config;
 import com.google.gson.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
 
 /** Descriptions are independent of titles; empty and repeated-title tooltips stay hidden. */
 public final class Tooltips {
+  private static final Pattern NOTICE = Pattern.compile("(?<!\\n)\\s+(?=(?:Requires |Warning:|WARNING:|Restart after ))");
   private static final JsonObject EXTRA = load("setting-help.json");
   private static final JsonObject CHOICES = load("choice-help.json");
   private static JsonObject load(String name) {
@@ -41,7 +43,7 @@ public final class Tooltips {
         .replace("Restart required.", "").strip();
     if (text.equalsIgnoreCase(label) || text.equalsIgnoreCase(label + ".")) return "";
     if (text.startsWith(label + "\n")) text = text.substring(label.length()).strip();
-    text = text.replaceAll("(?<!\\n)\\s+(?=(?:Requires |Warning:|WARNING:|Restart after ))", "\n\n");
+    text = NOTICE.matcher(text).replaceAll("\n\n");
     return text.replace("Power Beta defaults", "defaults").replace("Power Beta Defaults", "Defaults");
   }
 }

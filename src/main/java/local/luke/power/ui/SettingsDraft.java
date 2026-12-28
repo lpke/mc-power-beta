@@ -3,25 +3,23 @@ package local.luke.power.ui;
 import com.google.gson.JsonElement;
 import java.util.*;
 import java.util.function.Predicate;
-import local.luke.power.config.Setting;
+import local.luke.power.config.*;
 
 /** Editor-owned copies. History and nested controls never mutate the Options session. */
 public final class SettingsDraft {
-  private final List<Setting> settings;
-  private final Map<String, Setting> byId = new LinkedHashMap<>();
+  private final SettingList settings;
   private final Map<String, JsonElement> original;
   private final Deque<Map<String, JsonElement>> undo = new ArrayDeque<>();
 
   public SettingsDraft(Collection<Setting> source, Predicate<Setting> includes) {
-    settings = source.stream().filter(includes).map(s -> new Setting(s.id, s.backend, s.page,
+    settings = new SettingList(source.stream().filter(includes).map(s -> new Setting(s.id, s.backend, s.page,
         s.group, s.label, s.description, s.kind, s.value, s.powerBetaDefault, s.min, s.max,
-        s.step, s.choices, s.restart)).toList();
-    settings.forEach(s -> byId.put(s.id, s));
+        s.step, s.choices, s.restart)).toList());
     original = snapshot();
   }
-  public List<Setting> settings() { return settings; }
+  public SettingList settings() { return settings; }
   public Setting get(String id) {
-    Setting setting = byId.get(id);
+    Setting setting = settings.find(id);
     if (setting == null) throw new IllegalArgumentException("Missing editor setting " + id);
     return setting;
   }

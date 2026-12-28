@@ -3,31 +3,28 @@ package local.luke.power.config;
 import local.luke.power.permissions.CommandPermissions;
 
 public final class SettingAccess {
+  private static final java.util.Set<String> HIDDEN =
+      java.util.Set.of("inventoryTools.protectedSlots", "inventoryTools.sorting", "inventoryTools.depositMatching");
   private SettingAccess() {}
   public static boolean pageVisible(ConfigSession session, String page) {
-    return !page.equals("Creative") || session.settings().stream().noneMatch(s -> s.id.startsWith("rules.world."))
+    return !page.equals("Creative") || !inWorld(session)
         || enabled(session, local.luke.power.rules.GameRule.ALLOW_CREATIVE_MODE);
   }
 
   public static boolean visible(ConfigSession session, Setting setting) {
     if (setting.id.equals("gameplay.lowerCrouchCamera"))
-      return session.settings().stream().anyMatch(s -> s.id.equals("gameplay.crouchCameraHeight") && s.value.getAsBoolean());
-    if (java.util.Set.of("inventoryTools.protectedSlots", "inventoryTools.sorting", "inventoryTools.depositMatching").contains(setting.id)) return false;
-    if (setting.id.startsWith("logo.logo.") || setting.id.startsWith("logo.blocks.")) {
-      int style = session.settings().stream().filter(s -> s.id.equals("logo.style"))
-          .mapToInt(s -> s.value.getAsInt()).findFirst().orElse(0);
-      if (style != 0) return false;
-    }
+      return session.settings().on("gameplay.crouchCameraHeight");
+    if (HIDDEN.contains(setting.id)) return false;
+    if ((setting.id.startsWith("logo.logo.") || setting.id.startsWith("logo.blocks."))
+        && session.settings().number("logo.style", 0) != 0) return false;
     if (setting.id.startsWith("power_hud:hudpositions.")) {
-      int mode = session.settings().stream().filter(s -> s.id.equals("power_hud:hudpositions.hudPositioningSystem"))
-          .mapToInt(s -> s.value.getAsInt()).findFirst().orElse(1);
+      int mode = session.settings().number("power_hud:hudpositions.hudPositioningSystem", 1);
       if (setting.id.contains(".SIMPLE_HUD_POSITION_CONFIG.")) return mode == 1;
       if (setting.id.contains(".ADVANCED_HUD_POSITIONS_CONFIG.")) return mode == 2;
     }
     var rule = owner(setting);
     if (rule == null) return true;
-    boolean inWorld = session.settings().stream().anyMatch(s -> s.id.startsWith("rules.world."));
-    if (!inWorld) return !CommandPermissions.context().multiplayer();
+    if (!inWorld(session)) return !CommandPermissions.context().multiplayer();
     if (setting.id.contains("power_creative.picker") || setting.id.contains("power_creative.modifier"))
       return enabled(session, local.luke.power.rules.GameRule.ALLOW_CREATIVE_MODE) || enabled(session, local.luke.power.rules.GameRule.ALLOW_SPECTATOR_MODE);
     if (setting.backend.equals("creative") && setting.group.equals("Flight"))
@@ -36,8 +33,9 @@ public final class SettingAccess {
     return enabled(session, rule);
   }
   private static boolean enabled(ConfigSession session, local.luke.power.rules.GameRule rule) {
-    return session.settings().stream().filter(s -> s.id.equals("rules.world." + rule.id())).anyMatch(s -> s.value.getAsBoolean());
+    return session.settings().on("rules.world." + rule.id());
   }
+  private static boolean inWorld(ConfigSession session) { return session.settings().hasPrefix("rules.world."); }
   public static local.luke.power.rules.GameRule owner(Setting setting) {
     String id = setting.id;
     if (id.startsWith("rules.")) return null;
@@ -63,8 +61,7 @@ public final class SettingAccess {
   public static String reason(ConfigSession session, Setting setting) {
     if (setting.id.startsWith("power_hud:hudpositions.")
         && !setting.id.endsWith("hudPositioningSystem")) {
-      int mode = session.settings().stream().filter(s -> s.id.equals("power_hud:hudpositions.hudPositioningSystem"))
-          .mapToInt(s -> s.value.getAsInt()).findFirst().orElse(1);
+      int mode = session.settings().number("power_hud:hudpositions.hudPositioningSystem", 1);
       if (mode == 0) return "Choose Combined or Separate in HUD positioning to customize the HUD.";
       if (setting.id.contains(".SIMPLE_HUD_POSITION_CONFIG.") && mode != 1)
         return "Choose Combined in HUD positioning to move the whole HUD together.";

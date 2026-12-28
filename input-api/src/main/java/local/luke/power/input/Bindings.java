@@ -95,20 +95,20 @@ public final class Bindings {
   }
 
   public static boolean down(Object keyBinding) {
-    return keyBinding instanceof Binding b && active(b) && physical(b.power$code());
+    return keyBinding instanceof Binding b && active(b, true, true);
   }
 
   /** Configured chord state before debug ownership, used only to preflight that ownership. */
   public static boolean downUnclaimed(Object keyBinding) {
-    return keyBinding instanceof Binding b && active(b, false) && physical(b.power$code());
+    return keyBinding instanceof Binding b && active(b, false, true);
   }
 
-  private static boolean active(Binding b) { return active(b, true); }
-  private static boolean active(Binding b, boolean ownership) {
+  private static boolean active(Binding b) { return active(b, true, false); }
+  private static boolean active(Binding b, boolean ownership, boolean heldOnly) {
     if (!available.test(b.power$id()) || ownership && !DebugInput.allows(b.power$id(), b.power$code(), physical(b.power$code()))) return false;
     int key = b.power$code(), mask = modifiers(b.power$id()), held = heldModifiers();
     int pressedWith = presses.update(key, physical(key), held);
-    if (key == 0 || (held & mask) != mask || (pressedWith & mask) != mask) return false;
+    if (key == 0 || (held & mask) != mask || (pressedWith & mask) != mask || heldOnly && !physical(key)) return false;
     // A more specific binding takes precedence over an overlapping plain key.
     // Unrelated movement keys still work while Ctrl/Shift/Alt are held.
     for (Object other : registered) {

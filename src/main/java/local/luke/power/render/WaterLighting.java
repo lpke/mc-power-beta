@@ -77,7 +77,18 @@ public final class WaterLighting {
     ChunkSection section = null;
     int sectionY = Integer.MIN_VALUE;
     boolean direct = false;
-    for (int y = (result[128] & 255) - 1; y >= bottom; y--) {
+    int top = result[128] & 255;
+    if (flattened != null) {
+      // Nothing above the native height absorbs light, so those rows hold no water to compensate for. The native
+      // height never counts a block in the very top row.
+      int height = flattened.method_874(x, z);
+      if (height < top && height < flattened.lastBlock && Block.field_1941[flattened.method_859(x, flattened.lastBlock, z)] == 0) {
+        int clear = Math.max(bottom, height);
+        java.util.Arrays.fill(result, clear, top, (byte)stableOpacity);
+        top = clear;
+      }
+    }
+    for (int y = top - 1; y >= bottom; y--) {
       if (flattened != null && sectionY != (y >> 4)) {
         sectionY = y >> 4;
         section = y < flattened.firstBlock || y > flattened.lastBlock ? null

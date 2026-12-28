@@ -98,7 +98,6 @@
     "bugfixes.fullscreencursorfix.MouseMixin",
     "bugfixes.grassblockitemfix.BlockMixin",
     "bugfixes.grassblockitemfix.BlockRenderManagerMixin",
-    "bugfixes.grassblockitemfix.GrassBlockMixin",
     "bugfixes.jitterfix.ChunkRendererMixin",
     "bugfixes.lastdurabilityfix.SingleplayerInteractionManagerMixin",
     "bugfixes.leggingsridingfix.PlayerEntityRendererMixin",

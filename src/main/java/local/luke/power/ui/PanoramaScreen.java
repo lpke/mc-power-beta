@@ -19,9 +19,7 @@ public final class PanoramaScreen extends UiScreen {
   public PanoramaScreen(PowerOptionsScreen parent, Setting setting) {
     this.parent = parent;
     this.setting = setting;
-    blur = parent.session().settings().stream()
-        .filter(s -> s.id.equals("power_controls:userinterface.panoramaConfig.blurBackground"))
-        .findFirst().orElse(null);
+    blur = parent.session().find("power_controls:userinterface.panoramaConfig.blurBackground");
   }
   private int left() { return (width - span()) / 2; }
   private int span() { return Math.min(220, width - 24); }

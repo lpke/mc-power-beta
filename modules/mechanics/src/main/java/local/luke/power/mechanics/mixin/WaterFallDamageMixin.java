@@ -21,7 +21,6 @@ public abstract class WaterFallDamageMixin {
     @Shadow protected float fallDistance;
     @Unique private double power$fallStartX, power$fallStartY, power$fallStartZ;
     @Unique private boolean power$moving;
-    @Unique private final WaterContact.Water power$water = this::power$waterHeight;
 
     @WrapMethod(method = "move")
     private void power$rememberFallStart(double dx, double dy, double dz, Operation<Void> original) {
@@ -54,8 +53,9 @@ public abstract class WaterFallDamageMixin {
         // A dry boat keeps its rider out of the water, as in modern Java.
         if (entity.vehicle instanceof BoatEntity && !power$boatSubmerged(entity.vehicle.boundingBox)) return;
         Box box = entity.boundingBox;
-        if (WaterContact.touches(power$water, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ)
-                || power$moving && WaterContact.crosses(power$water, power$fallStartX, power$fallStartY, power$fallStartZ,
+        WaterContact.Water water = this::power$waterHeight;
+        if (WaterContact.touches(water, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ)
+                || power$moving && WaterContact.crosses(water, power$fallStartX, power$fallStartY, power$fallStartZ,
                 (box.minX + box.maxX) / 2, box.minY, (box.minZ + box.maxZ) / 2)) {
             fallDistance = 0;
         }

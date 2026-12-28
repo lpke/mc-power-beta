@@ -173,6 +173,7 @@
   settings, and editor selection/scroll memory stays separate from drafts.
 
 - Map sampling stays on the game thread and reads loaded native/flattened chunks only.
+  A surveyed chunk is skipped until an edit marks it, it is saved again or 60 seconds pass.
   Minimap and world map share versioned tiles, mip levels and bounded CPU/GPU caches.
   Compression, image decoding, exports and durable writes use immutable requests on
   the bounded map worker. Corrupt/future terrain and waypoint data remain protected.
@@ -260,6 +261,13 @@
   Bound the cache to the section plus one-block border, bypass unknown chunk subclasses
   and nested builds, and invalidate IDs and water opacity when live terrain callbacks edit it.
   Never use the cache to load chunks, change world light or defer native geometry updates.
+- `MeshRegion` replaces the native render region only while a section meshes. It bulk-reads
+  palettes from plain native chunks and samples each cell's brightness once per pass; custom
+  chunks, sections and block renderers stay native. Vertex bytes, pass flags and daylight state
+  must equal native: run `frames-480 pairs` over varied terrain after any mesh, light or water change.
+- `MeshPacing` fits rebuild steps between capped presentations. Every frame still makes one
+  step, and uncapped or captured frames keep Beta's own rule. Check reload time at 30, 60, 160
+  and uncapped before changing it, because fewer steps per frame slows terrain loading.
 - Leaf brightness hooks retain StationAPI state emission for ordinary samples and
   fixed block emission for the enabled leaf override. Read native brightness once
   and avoid per-sample cancellable callback allocation.

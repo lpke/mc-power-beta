@@ -101,7 +101,7 @@ public final class PowerOptionsScreen extends UiScreen {
   private boolean inMapScope(Setting s) { return !embedded() || MapSettingsScope.contains(s); }
   void panelSize(int span) { panelWidth = span; if (minecraft != null && textRenderer != null) layout(); }
   void zoomMinimap(int wheel) {
-    Setting setting = session.settings().stream().filter(s -> s.id.equals("maps.zoom")).findFirst().orElseThrow();
+    Setting setting = session.get("maps.zoom");
     double next = local.luke.power.map.MinimapZoom.scroll(setting.value.getAsDouble(), wheel);
     if (next == setting.value.getAsDouble()) return;
     if (MenuPreferences.current().autoApply) {
@@ -120,15 +120,15 @@ public final class PowerOptionsScreen extends UiScreen {
     }
   }
   void resetMinimapZoom() {
-    Setting zoom = session.settings().stream().filter(s -> s.id.equals("maps.zoom")).findFirst().orElseThrow();
-    Setting steps = session.settings().stream().filter(s -> s.id.equals("maps.zoomSteps")).findFirst().orElseThrow();
-    Setting reset = session.settings().stream().filter(s -> s.id.equals("maps.zoomDefault")).findFirst().orElseThrow();
+    Setting zoom = session.get("maps.zoom");
+    Setting steps = session.get("maps.zoomSteps");
+    Setting reset = session.get("maps.zoomDefault");
     double[] levels = Catalog.JSON.fromJson(steps.value, double[].class);
     zoom.value = new JsonPrimitive(local.luke.power.map.MinimapZoomSteps.reset(levels, reset.value.getAsDouble()));
     changed(zoom);
   }
   void toggleMapSetting(String id) {
-    Setting setting = session.settings().stream().filter(s -> s.id.equals(id)).findFirst().orElseThrow();
+    Setting setting = session.get(id);
     setting.value = new JsonPrimitive(!setting.value.getAsBoolean()); changed(setting);
   }
   void toggleMapQuickSetting(local.luke.power.map.MapToggle toggle) {
@@ -566,8 +566,7 @@ public final class PowerOptionsScreen extends UiScreen {
     return end - 4 - searchLeft();
   }
   private boolean mapAppearanceAvailable() {
-    boolean enabled = session.settings().stream().filter(s -> s.id.equals("maps.worldMap"))
-        .anyMatch(s -> s.value.getAsBoolean());
+    boolean enabled = session.settings().on("maps.worldMap");
     return !embedded() && editorReturn == null && WorldMapScreen.canOpenSettings(minecraft, this, enabled);
   }
   private boolean openMapAppearance(String id) {
@@ -849,14 +848,12 @@ public final class PowerOptionsScreen extends UiScreen {
     if (dragging != null && !SettingAccess.visible(session, dragging)) dragging = null;
     mapAppearanceDestination = mapAppearanceAvailable();
     String query = search.text().strip().toLowerCase(Locale.ROOT);
-    int cluster = session.settings().stream().filter(s -> s.id.equals("infoHud.selectedCluster"))
-        .mapToInt(s -> s.value.getAsInt()).findFirst().orElse(0);
-    int hudMode = session.settings().stream().filter(s -> s.id.equals(HudEditorSettings.ENTRY))
-        .mapToInt(s -> s.value.getAsInt()).findFirst().orElse(1);
+    int cluster = session.settings().number("infoHud.selectedCluster", 0);
+    int hudMode = session.settings().number(HudEditorSettings.ENTRY, 1);
     Map<String, List<Setting>> groups = new LinkedHashMap<>();
     List<String> listed = conflictIds;
     List<Setting> candidates = listed.isEmpty() ? SettingsLayout.ordered(session.settings()) : listed.stream()
-        .map(id -> session.settings().stream().filter(s -> s.id.equals(id)).findFirst().orElse(null))
+        .map(session::find)
         .filter(Objects::nonNull).toList();
     candidates = candidates.stream().filter(this::inMapScope)
         .filter(s -> !allSounds || individualSound(s))
@@ -998,7 +995,7 @@ public final class PowerOptionsScreen extends UiScreen {
   boolean acceptEditor(SettingsDraft draft, boolean continuous) {
     Map<Setting, com.google.gson.JsonElement> before = new LinkedHashMap<>();
     for (Setting copy : draft.settings()) {
-      Setting target = session.settings().stream().filter(s -> s.id.equals(copy.id)).findFirst().orElseThrow();
+      Setting target = session.get(copy.id);
       before.put(target, target.value.deepCopy());
       target.value = copy.value.deepCopy();
     }
@@ -1296,7 +1293,7 @@ public final class PowerOptionsScreen extends UiScreen {
         if (!s.id.equals(HudEditorSettings.ENTRY) && x >= right() - 34) {
           click();
           rowSettings(s).forEach(Setting::reset);
-          if (s.id.equals("interface.debugOrder")) session.settings().stream().filter(value -> value.id.equals("interface.debugRightOrder")).forEach(Setting::reset);
+          if (s.id.equals("interface.debugOrder")) session.get("interface.debugRightOrder").reset();
           changed(rowSettings(s), false);
           return;
         }
@@ -1426,7 +1423,7 @@ public final class PowerOptionsScreen extends UiScreen {
     if (s.id.equals(HudEditorSettings.ENTRY) || s.id.equals("maps.hudEditor")) {
       if (embedded()) { minimapAppearance(""); return; }
       if (s.id.equals("maps.hudEditor")) {
-        Setting enabled = session.settings().stream().filter(v -> v.id.equals("maps.worldMap")).findFirst().orElseThrow();
+        Setting enabled = session.get("maps.worldMap");
         if (!WorldMapScreen.openMinimapSettings(minecraft, this, enabled.value.getAsBoolean())) openHudSetting("maps.size").showMinimap();
       }
       else openHudSetting(s.id);
@@ -1498,7 +1495,7 @@ public final class PowerOptionsScreen extends UiScreen {
   }
 
   private void openColor(Setting setting) {
-    Setting swatches = session.settings().stream().filter(value -> value.id.equals("interface.colours")).findFirst().orElse(null);
+    Setting swatches = session.find("interface.colours");
     minecraft.setScreen(new ColourScreen(returnScreen(), setting, ColorSettings.opacity(setting, session.settings()),
         () -> changed(ColorSettings.linked(setting, session.settings()), false), swatches));
   }
@@ -1953,7 +1950,7 @@ public final class PowerOptionsScreen extends UiScreen {
           controlLeft, cy, valueEnd - controlLeft, 18, mx, listMouseY, editable);
       boolean defaultValue = rowSettings(s).stream().allMatch(value -> value == s || value.value.equals(value.defaultValue))
           && ColorSettings.atDefault(s, session.settings()) && (!s.id.equals("interface.debugOrder")
-          || session.settings().stream().filter(value -> value.id.equals("interface.debugRightOrder")).allMatch(value -> value.value.equals(value.defaultValue)));
+          || ColorSettings.atDefault(session.get("interface.debugRightOrder"), session.settings()));
       if (!s.id.equals(HudEditorSettings.ENTRY)) button("R", right() - 34, cy, 20, 18, mx, listMouseY, editable && !defaultValue);
       if (audioVolumeAction(s)) button(s.id.equals("native.music") ? "Edit..." : "All...",
           audioActionX(row), audioActionY(row, y), 44, audioActionHeight(row), mx, listMouseY, editable);

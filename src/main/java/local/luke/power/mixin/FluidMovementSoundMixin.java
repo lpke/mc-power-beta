@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(Entity.class)
 public abstract class FluidMovementSoundMixin {
-  @Unique private final Random power$swimRandom = new Random();
+  // Every particle is an entity too, so sound variation is shared rather than created for each one.
+  @Unique private static final Random power$swimRandom = new Random();
   @Unique private float power$soundDistance, power$nextSwimSound = 1;
   @Unique private boolean power$soundMoving;
   @Unique private double power$soundMoveY;

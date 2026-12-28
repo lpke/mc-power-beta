@@ -23,8 +23,7 @@ final class MusicEdits {
       settings.clear(); cachedSession = session;
       cachedPlaylists = cachedFavourites = cachedOrder = null;
     }
-    return settings.computeIfAbsent(id, key -> session.settings().stream()
-        .filter(s -> s.id.equals("audio." + key)).findFirst().orElseThrow());
+    return settings.computeIfAbsent(id, key -> session.get("audio." + key));
   }
   List<MusicPlaylist> presets() {
     JsonElement value = setting("playlists").value, favorites = setting("favourites").value,

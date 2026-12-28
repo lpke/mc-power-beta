@@ -110,8 +110,8 @@ public final class ControlLinks {
   public static Setting related(ConfigSession session, Setting key) {
     Link link = LINKS.get(key.id);
     if (link == null || link.setting.isEmpty()) return null;
-    return session.settings().stream().filter(s -> relates(link, s) && SettingAccess.visible(session, s))
-        .findFirst().orElse(null);
+    Setting target = session.find(link.setting);
+    return target != null && relates(link, target) && SettingAccess.visible(session, target) ? target : null;
   }
   public static List<Setting> settings(ConfigSession session, Setting key) {
     Setting target = related(session, key);
@@ -124,10 +124,8 @@ public final class ControlLinks {
   public static List<Setting> controls(ConfigSession session, Setting setting) {
     for (var entry : LINKS.entrySet()) {
       if (!relates(entry.getValue(), setting)) continue;
-      Setting target = session.settings().stream()
-          .filter(s -> s.id.equals(entry.getKey()) && SettingAccess.visible(session, s))
-          .findFirst().orElse(null);
-      if (target != null) return List.of(target);
+      Setting target = session.find(entry.getKey());
+      if (target != null && SettingAccess.visible(session, target)) return List.of(target);
     }
     return List.of();
   }
@@ -139,7 +137,7 @@ public final class ControlLinks {
     return l == null || l.featureGate.isEmpty() || featureEnabled(session, l.featureGate);
   }
   private static boolean featureEnabled(ConfigSession session, String id) {
-    return session.settings().stream().filter(s -> s.id.equals(id))
-        .allMatch(s -> s.kind != Setting.Kind.BOOLEAN || s.value.getAsBoolean());
+    Setting feature = session.find(id);
+    return feature == null || feature.kind != Setting.Kind.BOOLEAN || feature.value.getAsBoolean();
   }
 }

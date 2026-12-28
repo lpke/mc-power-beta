@@ -21,7 +21,7 @@ final class RecipeBookModel {
   List<ItemStack> fuels=List.of();
   private boolean fuelsLoaded;
   private int ticks;
-  RecipeBookModel(){recipes=NativeRecipes.load();}
+  RecipeBookModel(){recipes=NativeRecipes.current();}
   void tick(Minecraft mc,RecipeContext context) {
     if(mc.player==null)return;
     if(sampledContext!=context) {
@@ -48,7 +48,16 @@ final class RecipeBookModel {
   }
   boolean available(RecipeDefinition recipe){return availability!=null&&availability.available(recipe);}
   boolean current(){return availability!=null&&availability.current();}
+  private record View(RecipeContext context,int category,String query,boolean filter,int availability) {}
+  private View view;
+  private List<List<RecipeDefinition>> groups=List.of();
+  /** Searching scores every recipe, so the list is rebuilt only when something it shows has changed. */
   List<List<RecipeDefinition>> groups(RecipeContext context,int category,String query,boolean filter) {
+    View next=new View(context,category,query,filter,filter&&availability!=null?availability.version():-1);
+    if(!next.equals(view)){groups=grouped(context,category,query,filter);view=next;}
+    return groups;
+  }
+  private List<List<RecipeDefinition>> grouped(RecipeContext context,int category,String query,boolean filter) {
     Map<String,List<RecipeDefinition>> groups=new LinkedHashMap<>();
     Map<String,Integer> scores=new HashMap<>();
     for(var recipe:recipes) {

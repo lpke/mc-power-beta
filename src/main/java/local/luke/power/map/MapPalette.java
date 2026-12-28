@@ -31,6 +31,10 @@ public final class MapPalette {
     "Hell",
     "Sky"
   };
+  private static final int[] WOOL = {
+    0xeeeeee, 0xe08222, 0xb24bc4, 0x6699d8, 0xd7c23b, 0x68ac32, 0xd28099, 0x444444,
+    0x999999, 0x337788, 0x793eb4, 0x334c99, 0x65482c, 0x456020, 0xa2322a, 0x202020
+  };
   private String pack;
   private int[] colors = new int[256];
   private CompletableFuture<int[]> loading;
@@ -133,17 +137,16 @@ public final class MapPalette {
   }
 
   /** ARGB before terrain lighting. Beta's animated fluids have no static atlas pigment. */
-  int surfaceColor(Block block, World world, int x, int y, int z) {
+  int surfaceColor(Block block, World world, int x, int y, int z, int tint) {
     if (block.field_1900 == Material.WATER) return 0xbf386bc7;
     if (block.field_1900 == Material.LAVA) return 0xfff36b12;
     int texture = block.method_1626(world, x, y, z, 1);
     int base = texture >= 0 && texture < colors.length ? colors[texture] : 0;
     int color;
     if (base == 0) {
-      color = nativeColor(block, world, x, y, z);
+      color = nativeColor(block, world, x, y, z, tint);
       base = 0xff000000;
     } else {
-      int tint = block.method_1600(world, x, y, z);
       color =
           ((base >> 16 & 255) * (tint >> 16 & 255) / 255) << 16
               | ((base >> 8 & 255) * (tint >> 8 & 255) / 255) << 8
@@ -157,17 +160,15 @@ public final class MapPalette {
     return alpha << 24 | color;
   }
 
-  public static int nativeColor(Block block, World world, int x, int y, int z) {
+  static int nativeColor(Block block, World world, int x, int y, int z, int tint) {
     int color = block.field_1900.field_973.field_2752;
-    if (block.id == Block.GRASS.id || block.field_1900 == Material.LEAVES)
-      color = block.method_1600(world, x, y, z);
-    if (block.id == 35)
-      color =
-          new int[] {
-                0xeeeeee, 0xe08222, 0xb24bc4, 0x6699d8, 0xd7c23b, 0x68ac32, 0xd28099, 0x444444,
-                0x999999, 0x337788, 0x793eb4, 0x334c99, 0x65482c, 0x456020, 0xa2322a, 0x202020
-              }
-              [world.method_1778(x, y, z) & 15];
+    if (block.id == Block.GRASS.id || block.field_1900 == Material.LEAVES) color = tint;
+    if (block.id == 35) color = WOOL[world.method_1778(x, y, z) & 15];
     return color == 0 ? 0x777777 : color;
+  }
+
+  /** The block's own biome or metadata tint. It can sample biome noise, so callers ask once per surface. */
+  static int tint(Block block, World world, int x, int y, int z) {
+    return block.field_1900 == Material.WATER || block.field_1900 == Material.LAVA ? 0xffffff : block.method_1600(world, x, y, z);
   }
 }

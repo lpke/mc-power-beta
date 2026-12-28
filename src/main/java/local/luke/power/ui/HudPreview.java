@@ -2,6 +2,7 @@ package local.luke.power.ui;
 
 import java.util.*;
 import local.luke.power.config.Catalog;
+import local.luke.power.config.SettingList;
 import local.luke.power.hud.*;
 import local.luke.power.status.*;
 import net.minecraft.client.Minecraft;
@@ -250,7 +251,7 @@ final class HudPreview {
   private static void populate(Object value, String prefix, SettingsDraft draft) {
     try {
       for (var field : value.getClass().getFields()) {
-        var setting = draft.settings().stream().filter(s -> s.id.equals(prefix + field.getName())).findFirst().orElse(null);
+        var setting = SettingList.find(draft.settings(), prefix + field.getName());
         if (setting != null) field.set(value, Catalog.JSON.fromJson(setting.value, field.getType()));
       }
     } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }

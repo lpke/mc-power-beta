@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [4.8.0] - 2026-12-28
+
+- Load new chunks gradually ahead of you, removing the lag spike when crossing into unexplored terrain.
+- Keep your autosave interval after using a portal. The world previously saved every two seconds from then on.
+- Rebuild terrain more than three times faster, with identical lighting, water and block shapes.
+- Fit terrain rebuilds into the spare time of each capped frame, so streaming chunks, block edits and sunsets hold the frame limit.
+- Open Options about four times faster.
+- Remove the stutter when opening an inventory with the recipe book showing.
+- Stop sounds and song changes from pausing the game while music is being decoded.
+- Reduce the constant cost of world ticks, minimap updates, mob heads, key checks and water effects.
+- Fix saved-world changes sometimes failing after another program closes.
+
 ## [4.7.5] - 2026-11-06
 
 - Enable Modern crawling and Modern crouching, and turn Lower camera when crouching off, in Power Beta defaults.

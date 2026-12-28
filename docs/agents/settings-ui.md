@@ -19,6 +19,8 @@
   Single-field gameplay edits use deferred patches rather than reading a section first.
   Patches share snapshot ordering and failed-write retries, and retain unrelated fields.
   The config API retains its `gcapi3` binary identity for external dependencies.
+- `ConfigSession.settings()` is a `SettingList`. Look settings up by ID with `find`, `get` or
+  `hasPrefix` instead of scanning; screens do this for every row.
 - Saved-world rule edits use the shared registry and editor without loading a world. Back up and verify metadata, reject concurrent changes and unsupported data, and preserve player data, game mode, the previous metadata file.
 - The game uses Gson 2.8.9. Do not rely on record deserialization without an explicit
   adapter. Test persisted data with that version, including rollback and restart.

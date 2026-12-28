@@ -121,13 +121,18 @@ public final class RadarIcons {
   static boolean draw(Minecraft mc, RadarIconSource source, MapProjection view,
       boolean circle, double x, double y, double heightDifference, MapSettings settings, Batch batch,
       boolean enabled) {
-    if (source == null || unavailable || !enabled
-        || !GLContext.getCapabilities().GL_EXT_framebuffer_object) return false;
+    if (source == null || unavailable || !enabled) return false;
+    Resolution resolved = RESOLVED.get(source);
+    long now = System.nanoTime();
+    boolean skin = source.skinUrl() != null && !source.skinUrl().isBlank();
+    if (batch != null && resolved != null && !(skin && now >= resolved.refreshAt())) {
+      // A ready head only joins the batch, so it needs no saved GL state.
+      Integer ready = TEXTURES.get(resolved.key());
+      if (ready != null) return batch.add(ready, x, y, brightness(heightDifference, settings), iconScale(source, settings));
+    }
+    if (!GLContext.getCapabilities().GL_EXT_framebuffer_object) return false;
     GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
     try {
-      Resolution resolved = RESOLVED.get(source);
-      long now = System.nanoTime();
-      boolean skin = source.skinUrl() != null && !source.skinUrl().isBlank();
       // Source lookup can decode a pack image or publish a downloaded skin. Bound it
       // independently and retain resolved IDs instead of repeating it for every dot.
       if ((resolved == null || skin && now >= resolved.refreshAt()) && resolutions > 0
@@ -157,12 +162,15 @@ public final class RadarIcons {
           retire(oldest.next().getValue()); oldest.remove();
         }
       }
-      double brightness = settings.radarDimming
-          ? 1 - .65 * Math.min(1, Math.abs(heightDifference) / settings.radarDimDistance) : 1;
+      double brightness = brightness(heightDifference, settings);
       if (batch != null) return batch.add(texture, x, y, brightness, iconScale(source, settings));
       paintHead(texture, x, y, brightness, iconScale(source, settings), view, circle);
       return true;
     } finally { GL11.glPopAttrib(); }
+  }
+
+  private static double brightness(double heightDifference, MapSettings settings) {
+    return settings.radarDimming ? 1 - .65 * Math.min(1, Math.abs(heightDifference) / settings.radarDimDistance) : 1;
   }
 
   private static void paintHead(int texture, double x, double y, double brightness, double scale,

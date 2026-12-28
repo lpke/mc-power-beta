@@ -16,16 +16,16 @@ public class WorldMixin {
     @Shadow
     protected int saveInterval;
 
+    /** Every constructor counts: entering or leaving another dimension creates its world with a different one. */
     @WrapOperation(
-            method = "<init>(Lnet/minecraft/world/storage/WorldStorage;Ljava/lang/String;JLnet/minecraft/world/dimension/Dimension;)V",
+            method = "<init>*",
             at = @At(
                     value = "FIELD",
                     opcode = Opcodes.PUTFIELD,
                     target = "Lnet/minecraft/world/World;saveInterval:I"
             )
     )
-    public void test(World instance, int value, Operation<Void> original) {
-        this.saveInterval = GENERAL_CONFIG.autosaveInterval * 20;
-        //ControlFeatures.LOGGER.info("Autosave Interval set to " + GENERAL_CONFIG.autosaveInterval + " seconds (" + GENERAL_CONFIG.autosaveInterval * 20 + " ticks)");
+    private void power$interval(World instance, int value, Operation<Void> original) {
+        original.call(instance, GENERAL_CONFIG.autosaveInterval * 20);
     }
 }

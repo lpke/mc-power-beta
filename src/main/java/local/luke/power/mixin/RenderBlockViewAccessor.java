@@ -8,4 +8,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(class_42.class)
 public interface RenderBlockViewAccessor {
   @Accessor("field_169") World power$world();
+  @Accessor("field_168") net.minecraft.class_43[][] power$chunks();
 }

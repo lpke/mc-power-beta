@@ -2480,7 +2480,7 @@
     "group": "Version label",
     "label": "Version text",
     "description": "Only has effect if custom version text is enabled",
-    "default": "Power Beta 4.7.5",
+    "default": "Power Beta 4.8.0",
     "restart": false
   },
   "power_controls:userinterface.panoramaConfig.enablePanorma": {

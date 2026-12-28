@@ -48,11 +48,15 @@ public final class SettingsLayout {
   public static List<String> groups(String page) { return GROUPS.getOrDefault(page, List.of()); }
 
   public static List<Setting> ordered(List<Setting> settings) {
-    return settings.stream().sorted(Comparator
-        .comparingInt((Setting s) -> index(PAGES, s.page))
-        .thenComparingInt(s -> index(groups(s.page), s.group))
-        .thenComparingDouble(s -> Catalog.number(Catalog.metadata(s.id), "order", Double.MAX_VALUE)))
-        .toList();
+    return settings.stream().map(Placed::new).sorted(PLACEMENT).map(Placed::setting).toList();
+  }
+  private static final Comparator<Placed> PLACEMENT = Comparator.comparingInt(Placed::page)
+      .thenComparingInt(Placed::group).thenComparingDouble(Placed::order);
+  private record Placed(Setting setting, int page, int group, double order) {
+    Placed(Setting setting) {
+      this(setting, index(PAGES, setting.page), index(groups(setting.page), setting.group),
+          Catalog.number(Catalog.metadata(setting.id), "order", Double.MAX_VALUE));
+    }
   }
 
   private static int index(List<String> values, String value) {

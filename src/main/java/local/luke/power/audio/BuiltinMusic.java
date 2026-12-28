@@ -22,6 +22,8 @@ public final class BuiltinMusic {
       "music:nuance1.ogg", "music:nuance2.ogg",
       "music:piano1.ogg", "music:piano2.ogg", "music:piano3.ogg");
   public static final List<Track> TRACKS = load();
+  private static final Map<String, Track> BY_STEM = new HashMap<>();
+  static { for (Track track : TRACKS) BY_STEM.put(stem(track.file), track); }
   /** Manifest order is chronological; shared survival/creative tracks appear only once. */
   public static final List<String> GROUPS = groups();
   private static List<String> groups() {
@@ -51,14 +53,18 @@ public final class BuiltinMusic {
     } catch (IOException | RuntimeException e) { throw new ExceptionInInitializerError(e); }
   }
 
-  public static Track find(String id) {
-    String stem = id.replaceFirst("^music:", "").replaceFirst("\\.[^.]+$", "");
-    return TRACKS.stream().filter(t -> t.file.equals(stem + ".ogg")).findFirst().orElse(null);
+  public static Track find(String id) { return BY_STEM.get(stem(filename(id))); }
+  /** The track filename without its library prefix. */
+  public static String filename(String id) { return id.startsWith("music:") ? id.substring("music:".length()) : id; }
+  /** The filename without a non-empty extension. */
+  private static String stem(String filename) {
+    int dot = filename.lastIndexOf('.');
+    return dot < 0 || dot == filename.length() - 1 ? filename : filename.substring(0, dot);
   }
 
   public static String label(String filename) {
     Track track = find(filename);
-    String stem = filename.replaceFirst("\\.[^.]+$", "").replace('_', ' ');
-    return track == null || stem.equalsIgnoreCase(track.title) ? filename : filename + " (" + track.title + ")";
+    return track == null || stem(filename).replace('_', ' ').equalsIgnoreCase(track.title)
+        ? filename : filename + " (" + track.title + ")";
   }
 }

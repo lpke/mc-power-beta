@@ -69,4 +69,14 @@ class RecipeAvailabilityTest {
     availability.refresh(2048,(recipe,supply)->{fail("unchanged supply must retain completed results");return false;});
     assertTrue(availability.current());
   }
+  @Test void versionChangesOnlyWhenADifferentResultCanBeShown() {
+    var availability=new RecipeAvailability<>(List.of("first","last"));int start=availability.version();
+    availability.sample(supply(2));availability.refresh(1,(recipe,supply)->true);
+    assertEquals(start,availability.version(),"an unfinished batch still shows the old list");
+    availability.refresh(1,(recipe,supply)->true);int published=availability.version();
+    assertNotEquals(start,published);
+    availability.sample(supply(2));availability.refresh(2,(recipe,supply)->false);
+    assertEquals(published,availability.version());
+    availability.unavailable();assertNotEquals(published,availability.version());
+  }
 }

@@ -5,22 +5,18 @@ import java.nio.file.*;
 import java.util.*;
 
 public final class ConfigSession {
-  private final List<Setting> settings = new ArrayList<>();
+  private final SettingList settings = new SettingList();
   private final Map<String, Backend> backends = new LinkedHashMap<>();
 
   public void add(Backend backend, Collection<Setting> entries) {
     if (backends.putIfAbsent(backend.id(), backend) != null)
       throw new IllegalArgumentException("Duplicate backend " + backend.id());
-    for (Setting s : entries) {
-      if (settings.stream().anyMatch(v -> v.id.equals(s.id)))
-        throw new IllegalArgumentException("Duplicate setting " + s.id);
-      settings.add(s);
-    }
+    entries.forEach(settings::append);
   }
 
   public void removeBackend(String id) {
-    settings.removeIf(s -> s.backend.equals(id)); backends.remove(id);
-    previewed.keySet().removeIf(key -> settings.stream().noneMatch(s -> s.id.equals(key)));
+    settings.removeBackend(id); backends.remove(id);
+    previewed.keySet().removeIf(key -> settings.find(key) == null);
   }
 
   /** Append newly discovered options without replacing existing drafts or preview state. */
@@ -28,14 +24,18 @@ public final class ConfigSession {
     for (Setting setting : entries)
       if (!backends.containsKey(setting.backend)) throw new IllegalArgumentException("Unknown backend " + setting.backend);
     boolean added = false;
-    Set<String> ids = new HashSet<>();
-    settings.forEach(s -> ids.add(s.id));
-    for (Setting setting : entries) if (ids.add(setting.id)) { settings.add(setting); added = true; }
+    for (Setting setting : entries) if (settings.find(setting.id) == null) { settings.append(setting); added = true; }
     return added;
   }
 
-  public List<Setting> settings() {
-    return Collections.unmodifiableList(settings);
+  public SettingList settings() { return settings; }
+
+  /** The setting with this ID, or null. */
+  public Setting find(String id) { return settings.find(id); }
+  public Setting get(String id) {
+    Setting setting = find(id);
+    if (setting == null) throw new NoSuchElementException("Missing setting " + id);
+    return setting;
   }
 
   public long changes() {
