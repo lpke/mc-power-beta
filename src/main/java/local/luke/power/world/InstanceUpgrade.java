@@ -145,6 +145,7 @@ public final class InstanceUpgrade {
               && process.resolve("cwd").toRealPath().equals(game))
             throw new IllegalStateException("Instance is running; maintenance stopped.");
         } catch (NoSuchFileException | AccessDeniedException ignored) { }
+        catch (IOException failure) { if (Files.exists(process)) throw failure; } // The process ended during the check.
       }
     }
   }

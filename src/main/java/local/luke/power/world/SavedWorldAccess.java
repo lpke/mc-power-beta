@@ -122,6 +122,7 @@ public final class SavedWorldAccess {
                 && process.resolve("cwd").toRealPath().equals(game))
               throw new IOException("Another client is using this instance. Close it before changing saved worlds.");
           } catch (NoSuchFileException | AccessDeniedException ignored) { }
+          catch (IOException failure) { if (Files.exists(process)) throw failure; } // The process ended during the check.
         }
       }
       return;
