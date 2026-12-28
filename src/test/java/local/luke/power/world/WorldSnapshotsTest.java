@@ -8,32 +8,29 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.*;
+import local.luke.power.config.IsolatedConfig;
 import local.luke.power.rules.*;
 import local.luke.power.storage.PowerConfig;
 import net.minecraft.nbt.*;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
+@ExtendWith(IsolatedConfig.class)
 class WorldSnapshotsTest {
   @TempDir Path game;
   private Path world;
-  private Path previousConfig;
   private final String id = "a7b54c59-e442-44eb-b2e8-39ca30d101b5";
   private static final WorldSnapshots.Progress QUIET = (phase, done, total) -> {};
   private static final WorldSnapshots.Faults NORMAL = (phase, path) -> {};
 
   @BeforeEach void setup() throws Exception {
-    PowerConfig.flushPending();
-    var field = PowerConfig.class.getDeclaredField("file"); field.setAccessible(true);
-    previousConfig = (Path)field.get(null); field.set(null, null); PowerConfig.configure(game.resolve("config/power-beta.json"));
+    PowerConfig.configure(game.resolve("config/power-beta.json"));
     world = game.resolve("saves/Original"); Files.createDirectories(world.resolve("region"));
     writeMetadata(world.resolve("level.dat"), id, "Original", 0);
     Files.copy(world.resolve("level.dat"), world.resolve("level.dat_old"));
     Files.writeString(world.resolve("region/r.0.0.mcr"), "native region bytes");
     Files.createDirectories(world.resolve("empty"));
-  }
-  @AfterEach void restoreConfig() throws Exception {
-    PowerConfig.flushPending(); var field = PowerConfig.class.getDeclaredField("file"); field.setAccessible(true); field.set(null, previousConfig);
   }
   private void writeMetadata(Path path, String identity, String name, long seed) throws Exception {
     Files.createDirectories(path.getParent());

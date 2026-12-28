@@ -12,19 +12,25 @@ def normalize(data):
    elif entry.filename.endswith('.accesswidener'):content=content.replace(b'classTweaker v1 ',b'accessWidener v2 ',1)
    dest.writestr(entry,content)
  return output.getvalue()
+def write(target,data):
+ # An untouched file keeps Loom from remapping it again.
+ if not target.exists() or target.read_bytes()!=data:target.write_bytes(data)
+ return target
 def main():
- out=ROOT/'build/platform-compile';out.mkdir(parents=True,exist_ok=True)
+ out=ROOT/'build/platform-compile';out.mkdir(parents=True,exist_ok=True);written=set()
  for mod in json.loads((ROOT/'vendor/manifest.json').read_text()):
   if mod['id'] not in {'stationapi','gcapi3','glassnetworking'}:continue
   src=ROOT/mod['file'];assert hashlib.sha256(src.read_bytes()).hexdigest()==mod['sha256']
   data=normalize(src.read_bytes())
-  (out/src.name).write_bytes(data)
+  written.add(write(out/src.name,data))
   def extract_nested(data):
    with zipfile.ZipFile(io.BytesIO(data)) as jar:
     for name in jar.namelist():
      if name.endswith('.jar'):
       nested=jar.read(name);target=out/name.split('/')[-1]
-      if target.exists() and target.read_bytes()!=nested:raise ValueError('Conflicting library '+target.name)
-      target.write_bytes(nested);extract_nested(nested)
+      if target in written and target.read_bytes()!=nested:raise ValueError('Conflicting library '+target.name)
+      written.add(write(target,nested));extract_nested(nested)
   extract_nested(data)
+ # The modules compile against every jar in this folder, so an outdated one must not stay.
+ for stale in set(out.iterdir())-written:stale.unlink()
 if __name__=='__main__':main()

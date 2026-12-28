@@ -37,13 +37,4 @@ class WorldMapMinimapInputTest {
     }
   }
 
-  @Test void ordinaryMiddleActionCanChangeAnIsolatedPreviewWithoutChangingSavedSettings() {
-    var saved = new MapSettings();
-    var preview = new MapSettings();
-    boolean before = saved.items;
-    WorldMapMinimapInput.press(2, MapToggle.ITEMS.ordinal(), () -> fail(),
-        toggle -> MapToggle.apply(preview, toggle.changes(preview)), () -> fail());
-    assertEquals(!before, preview.items);
-    assertEquals(before, saved.items);
-  }
 }

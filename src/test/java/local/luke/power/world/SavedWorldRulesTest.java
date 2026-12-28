@@ -11,16 +11,14 @@ import local.luke.power.rules.*;
 import local.luke.power.storage.PowerConfig;
 import net.minecraft.nbt.*;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
+@ExtendWith(IsolatedConfig.class)
 class SavedWorldRulesTest {
   @TempDir Path game;
   private Path level, old;
-  private Path previousConfig;
   @BeforeEach void setup() throws Exception {
-    PowerConfig.flushPending();
-    var field = PowerConfig.class.getDeclaredField("file"); field.setAccessible(true);
-    previousConfig = (Path)field.get(null); field.set(null, null);
     PowerConfig.configure(game.resolve("config/power-beta.json"));
     Path world = game.resolve("saves/Example"); Files.createDirectories(world);
     level = world.resolve("level.dat"); old = world.resolve("level.dat_old");
@@ -30,10 +28,6 @@ class SavedWorldRulesTest {
     player.putString("PowerBetaGameMode", "SURVIVAL"); player.putString("NativeInventoryData", "untouched");
     data.put("Player", player); WorldRuleData.write(data, new RuleSet()); root.put("Data", data);
     write(level, root); Files.copy(level, old);
-  }
-  @AfterEach void restoreConfig() throws Exception {
-    PowerConfig.flushPending();
-    var field = PowerConfig.class.getDeclaredField("file"); field.setAccessible(true); field.set(null, previousConfig);
   }
   private void write(Path path, NbtCompound root) throws Exception {
     try (var out = Files.newOutputStream(path)) { NbtIo.writeCompressed(root, out); }

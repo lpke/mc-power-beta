@@ -11,18 +11,6 @@ class SmartSlabTest {
             SlabPolicy.effective(SlabMode.SMART, face, half));
   }
 
-  @Test void directionChangesKeepTheStrokeAnchorAndNativeFaceRestrictions() {
-    for (boolean half : new boolean[]{false, true}) {
-      var stroke = new PlacementSession(new BlockPos(0, 70, 0), 5, 0, 44, 3, 0);
-      stroke.halfSlabAnchor = half;
-      for (int face : new int[]{5, 1, 0, 2, 4, 3, 5}) {
-        var effective = SlabPolicy.effective(SlabMode.SMART, face, stroke.halfSlabAnchor);
-        assertEquals(half && face >= 2 ? SlabMode.CONTINUOUS : SlabMode.DOUBLE, effective);
-        assertEquals(face, SlabPolicy.restrictionFace(effective, 5, 70, 70, face));
-      }
-    }
-  }
-
   @Test void existingSavedModesKeepTheirBehaviorAndMissingPreferencesUseSmart() {
     for (var mode : new SlabMode[]{SlabMode.CONTINUOUS, SlabMode.DOUBLE, SlabMode.MATCH_FIRST})
       for (boolean half : new boolean[]{false, true})

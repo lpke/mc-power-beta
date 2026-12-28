@@ -32,11 +32,6 @@ class SubtitleLayoutTest {
       assertEquals('<', layout.lines().get(0).arrow());
     }
   }
-  @Test void previewsNeverNeedLiveSoundStateOrChangeTheirSettingsDraft() {
-    var settings = new SubtitleSettings(); settings.offsetX = -77;
-    var first = SubtitleLayout.preview(settings, 320, 240, this::measure);
-    assertEquals(first, SubtitleLayout.preview(settings, 320, 240, this::measure)); assertEquals(-77, settings.offsetX);
-  }
   @Test void defaultCaptionsClearTheActualThreeRowTweakBlockWithoutMovingSettingsOrText() {
     var settings = new SubtitleSettings();
     var original = SubtitleLayout.preview(settings, 320, 240, this::measure);

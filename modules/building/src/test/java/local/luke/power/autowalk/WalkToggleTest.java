@@ -5,140 +5,67 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
 class WalkToggleTest {
-  @Test void focusLossPreservesDirectionAndDoesNotTreatReleasedKeysAsHoldCancellation() {
-    WalkToggle t = new WalkToggle();
-    t.update(true, true, true, 0, 350, true);
-    t.unfocused();
-    t.update(true, true, true, 1_000_000_000L, 350, false);
-    assertEquals(-1, t.input());
-    t.update(false, true, true, 2_000_000_000L, 350, false);
-    assertEquals(-1, t.input());
-    t.update(true, true, true, 3_000_000_000L, 350, false);
-    assertFalse(t.isActive());
-  }
-  @Test void backwardsDirectionLatchesUntilStoppedAndPreservesManualAndSneakInput() {
-    WalkToggle t = new WalkToggle();
-    t.update(true, true, false, 0, 350, true);
-    assertEquals(-1F, t.input());
-    assertEquals(-1F, t.movementInput(-1F, false, true, false));
-    t.update(false, true, false, 10, 350, false);
-    assertEquals(-1F, t.movementInput(0, false, false, false));
-    assertEquals(-0.3F, t.movementInput(0, false, false, true));
-    assertEquals(0F, t.movementInput(1F, true, false, false));
-    t.stop();
-    assertEquals(0F, t.input());
-    t.update(true, true, false, 20, 350, false);
-    assertEquals(1F, t.input());
-  }
+  private static final int HOLD_MILLIS = 350;
+  private final WalkToggle walk = new WalkToggle();
 
-  @Test void backwardsHoldKeepsItsDirectionAndStopsOnReleaseOrFocusLoss() {
-    WalkToggle t = new WalkToggle();
-    t.update(true, true, true, 0, 350, true);
-    t.update(true, true, true, 400_000_000L, 350, false);
-    assertEquals(-1F, t.input());
-    t.update(false, true, true, 450_000_000L, 350, false);
-    assertEquals(0F, t.input());
-    t.update(true, true, true, 500_000_000L, 350, true);
-    t.update(true, false, true, 900_000_000L, 350, true);
-    t.update(true, true, true, 1_000_000_000L, 350, true);
-    assertEquals(0F, t.input());
-  }
-  @Test
-  void shortTapTogglesButLongHoldStopsOnRelease() {
-    WalkToggle t = new WalkToggle();
-    t.update(true, true, true, 0, 350); assertTrue(t.isActive());
-    t.update(false, true, true, 100_000_000L, 350); assertTrue(t.isActive());
-    t.update(true, true, true, 200_000_000L, 350); assertFalse(t.isActive());
-    t.update(true, true, true, 600_000_000L, 350); assertTrue(t.isActive());
-    t.update(false, true, true, 650_000_000L, 350); assertFalse(t.isActive());
-  }
+  private void press(int millis, boolean backwards) { walk.press(true, true, millis * 1_000_000L, backwards); }
+  private void press(int millis) { press(millis, false); }
+  private void poll(int millis, boolean down) { walk.poll(down, true, true, millis * 1_000_000L, HOLD_MILLIS); }
+  private void openMenu(int millis) { walk.poll(true, false, true, millis * 1_000_000L, HOLD_MILLIS); }
 
-  @Test
-  void holdReleaseWithoutIntermediateTicksAndMenuOrManualStopAreSafe() {
-    WalkToggle t = new WalkToggle();
-    t.update(true, true, true, 0, 350);
-    t.update(false, true, true, 500_000_000L, 350); assertFalse(t.isActive());
-    t.update(true, true, true, 600_000_000L, 350);
-    t.stop(); t.update(true, true, true, 1_200_000_000L, 350); assertFalse(t.isActive());
-    t.update(false, true, true, 1_300_000_000L, 350);
-    t.update(true, false, true, 1_400_000_000L, 350);
-    t.update(true, true, true, 2_000_000_000L, 350); assertFalse(t.isActive());
+  @Test void shortTapTogglesButLongHoldStopsOnRelease() {
+    press(0); assertTrue(walk.isActive());
+    poll(100, false); assertTrue(walk.isActive());
+    press(200); assertFalse(walk.isActive());
+    poll(600, true); assertTrue(walk.isActive());
+    poll(650, false); assertFalse(walk.isActive());
+    poll(700, true); assertFalse(walk.isActive());
   }
-
-  @Test
-  void pressTogglesOnceAndReleaseDoesNotStopWalking() {
-    WalkToggle toggle = new WalkToggle();
-    toggle.update(true, true);
-    assertTrue(toggle.isActive());
-    for (int i = 0; i < 100; i++) toggle.update(true, true);
-    assertTrue(toggle.isActive());
-    toggle.update(false, true);
-    assertTrue(toggle.isActive());
-    toggle.update(true, true);
-    assertFalse(toggle.isActive());
+  @Test void releaseEndsALongHoldEvenWithoutPollsInBetween() {
+    press(0); poll(500, false); assertFalse(walk.isActive());
   }
-
-  @Test
-  void menuOrLostFocusStopsAndHeldKeyCannotRestartIt() {
-    WalkToggle toggle = new WalkToggle();
-    toggle.update(true, true);
-    toggle.update(true, false);
-    assertFalse(toggle.isActive());
-    toggle.update(true, true);
-    assertFalse(toggle.isActive());
-    toggle.update(false, true);
-    toggle.update(true, true);
-    assertTrue(toggle.isActive());
+  @Test void repeatedPressesOfAHeldKeyToggleOnce() {
+    walk.press(true, false, 0, false);
+    for (int i = 1; i <= 100; i++) walk.press(true, false, i, false);
+    assertTrue(walk.isActive());
+    walk.poll(false, true, false, 101, HOLD_MILLIS); assertTrue(walk.isActive());
+    walk.press(true, false, 102, false); assertFalse(walk.isActive());
   }
-
-  @Test
-  void pressingInsideMenuDoesNotStartWalkingOnReturn() {
-    WalkToggle toggle = new WalkToggle();
-    toggle.update(true, false);
-    toggle.update(true, true);
-    assertFalse(toggle.isActive());
+  @Test void pollingCannotActivateOrConsumeAQueuedPress() {
+    poll(0, true); assertFalse(walk.isActive());
+    press(10, true); assertEquals(-1, walk.input());
+    poll(400, true); assertEquals(-1, walk.input());
+    poll(500, false); assertFalse(walk.isActive());
   }
-
-  @Test
-  void worldChangeAndScreenOpenCanStopImmediately() {
-    WalkToggle toggle = new WalkToggle();
-    toggle.update(true, true);
-    toggle.stop();
-    assertFalse(toggle.isActive());
-    toggle.update(true, true);
-    assertFalse(toggle.isActive());
+  @Test void menusAndStopsNeedAFreshPressToRestart() {
+    press(0); openMenu(100); assertFalse(walk.isActive());
+    press(200); assertFalse(walk.isActive());
+    poll(300, false); press(400); assertTrue(walk.isActive());
+    walk.stop(); press(500); poll(1200, true); assertFalse(walk.isActive());
+    poll(1300, false); walk.press(false, true, 1_400_000_000L, false);
+    press(2000); assertFalse(walk.isActive());
+    poll(2100, false); press(2200, true); assertEquals(-1, walk.input());
   }
-
-  @Test
-  void movementPreservesVanillaSpeedSneakingAndOpposingKeys() {
-    assertEquals(1F, WalkToggle.forwardInput(0F, false, false));
-    assertEquals(1F, WalkToggle.forwardInput(1F, true, false));
-    assertEquals(0.3F, WalkToggle.forwardInput(0F, false, true));
-    assertEquals(0.3F, WalkToggle.forwardInput(0.3F, true, true));
-    assertEquals(0F, WalkToggle.forwardInput(-1F, false, false));
-    assertEquals(0F, WalkToggle.forwardInput(-0.3F, false, true));
+  @Test void focusLossKeepsDirectionAndIgnoresReleasedKeys() {
+    press(0, true); walk.unfocused();
+    poll(1000, true); assertEquals(-1, walk.input());
+    poll(2000, false); assertEquals(-1, walk.input());
+    press(3000); assertFalse(walk.isActive());
   }
-  @Test void headPollingDoesNotActivateOrConsumeANativeBackwardPress() {
-    var state = new WalkToggle();
-    state.poll(true, true, true, 0, 350); assertFalse(state.isActive());
-    state.press(true, true, 10, true); assertEquals(-1F, state.input());
-    state.poll(true, true, true, 400_000_010L, 350); assertEquals(-1F, state.input());
-    state.poll(false, true, true, 500_000_010L, 350); assertFalse(state.isActive());
-  }
-  @Test void completeNativeTapsAndMenuCancellationRequireFreshPress() {
-    var state = new WalkToggle();
-    state.press(true, false, 0, false);
-    state.poll(false, true, false, 1, 350); assertTrue(state.isActive());
-    state.press(true, false, 2, false); assertFalse(state.isActive());
-    state.poll(true, false, false, 3, 350);
-    state.press(true, false, 4, false); assertFalse(state.isActive());
-    state.poll(false, true, false, 5, 350);
-    state.press(true, false, 6, true); assertEquals(-1F, state.input());
-  }
-  @Test void configuredChordReleaseCompletesAHoldWithoutAnotherActivation() {
-    var state = new WalkToggle();
-    state.press(true, true, 0, true);
-    state.poll(false, true, true, 400_000_000L, 350); assertFalse(state.isActive());
-    state.poll(true, true, true, 500_000_000L, 350); assertFalse(state.isActive());
+  @Test void directionLatchesUntilStoppedAndAddsToManualMovement() {
+    press(0, true);
+    assertEquals(-1, walk.movementInput(-1, false, true, false));
+    poll(10, false);
+    assertEquals(-1, walk.movementInput(0, false, false, false));
+    assertEquals(-0.3F, walk.movementInput(0, false, false, true));
+    assertEquals(0, walk.movementInput(1, true, false, false));
+    walk.stop(); poll(20, false); assertEquals(0, walk.input());
+    press(30); assertEquals(1, walk.input());
+    assertEquals(1, walk.movementInput(0, false, false, false));
+    assertEquals(1, walk.movementInput(1, true, false, false));
+    assertEquals(0.3F, walk.movementInput(0, false, false, true));
+    assertEquals(0.3F, walk.movementInput(0.3F, true, false, true));
+    assertEquals(0, walk.movementInput(-1, false, true, false));
+    assertEquals(0, walk.movementInput(-0.3F, false, true, true));
   }
 }

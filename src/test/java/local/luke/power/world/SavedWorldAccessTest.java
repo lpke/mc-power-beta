@@ -25,6 +25,11 @@ class SavedWorldAccessTest {
   @Test void closedOrWrongInstanceLeaseCannotAuthorizeAnOperation() throws Exception {
     var access = create(); var lease = access.acquire(); lease.close();
     assertThrows(IOException.class, () -> access.checkIdle(lease));
+    Path other = game.resolve("other"); Files.createDirectories(other.resolve("saves/World"));
+    try (var held = access.acquire(); var foreign = new SavedWorldAccess(other, "World", () -> true).acquire()) {
+      access.checkIdle(held);
+      assertThrows(IOException.class, () -> access.checkIdle(foreign));
+    }
   }
   @Test void loadedWorldChangesAreRecheckedAfterAcquiringLease() throws Exception {
     create(); AtomicBoolean idle = new AtomicBoolean(true); var access = new SavedWorldAccess(game, "World", idle::get);

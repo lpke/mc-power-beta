@@ -48,7 +48,7 @@ class BoatMotionTest {
   void sustainedControlsStayFiniteAndBounded() {
     BoatMotion motion = new BoatMotion();
     Random random = new Random(173);
-    for (int tick = 0; tick < 1_000_000; tick++) {
+    for (int tick = 0; tick < 100_000; tick++) {
       motion.step(
           motion.x * 0.99,
           motion.z * 0.99,

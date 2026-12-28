@@ -8,12 +8,21 @@ import static local.luke.power.rules.GameRule.*;
 
 class CommandPermissionsTest {
   private void world(RuleSet rules) { CommandPermissions.context(() -> new CommandPermissions.Context("world", false, rules)); }
+  private static final Map<GameRule, List<String>> ACTIONS = Map.of(
+      ALLOW_FLIGHT, List.of("fly"),
+      ALLOW_ITEM_SPAWNING, List.of("give"),
+      ALLOW_ENTITY_CONTROL, List.of("summon", "kill", "killall", "ride", "remove", "rem", "rement", "butcher"),
+      ALLOW_SURVIVAL_ASSISTANCE, List.of("heal", "god", "clear", "repair", "instakill", "ik"),
+      ALLOW_TELEPORTATION, List.of("tp", "teleport", "spawn", "waypoint", "way", "wp", "up", "ceil", "ascend", "descend", "unstuck", "thru", "jumpto"),
+      ALLOW_SPAWN_EDITING, List.of("spawnpoint", "setworldspawn"),
+      ALLOW_TIME_EDITING, List.of("time"),
+      ALLOW_WEATHER_EDITING, List.of("weather", "toggledownfall"));
   @Test void eachPermissionUnlocksOnlyItsOwnedActions() {
-    List<String> commands = List.of("give", "summon", "kill", "killall", "ride", "heal", "god", "repair", "clear", "spawn", "tp", "waypoint", "spawnpoint", "setworldspawn", "time", "weather", "remove", "butcher", "up", "thru");
     for (GameRule enabled : GameRule.values()) {
-      RuleSet rules = new RuleSet(); if (!enabled.access()) continue;
-      rules.set(enabled, true); world(rules);
-      for (String command : commands) assertEquals(enabled == CommandPermissions.owner(command), CommandPermissions.allowed(command), enabled + ": " + command);
+      if (!enabled.access()) continue;
+      RuleSet rules = new RuleSet(); ACTIONS.keySet().forEach(rule -> rules.set(rule, rule == enabled)); world(rules);
+      ACTIONS.forEach((rule, commands) -> commands.forEach(command ->
+          assertEquals(rule == enabled, CommandPermissions.allowed(command), enabled + ": " + command)));
     }
   }
   @Test void safeUtilitiesAndSubcommandsRemainAvailableWithoutAccess() {

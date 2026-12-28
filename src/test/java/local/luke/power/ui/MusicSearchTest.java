@@ -2,6 +2,7 @@ package local.luke.power.ui;
 
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.List;
+import local.luke.power.audio.MusicPlaylist;
 import org.junit.jupiter.api.Test;
 
 class MusicSearchTest {
@@ -23,5 +24,11 @@ class MusicSearchTest {
     var names = List.of("Favorites", "Beta 1.7.3");
     assertSame(names, MusicSearch.filter(names, " ", value -> value));
     assertEquals(List.of(), MusicSearch.filter(names, "unrelated", value -> value));
+  }
+
+  @Test void presetsAreSearchedByNameRatherThanId() {
+    var evening = new MusicPlaylist("day", "Evening rain", List.of());
+    var day = new MusicPlaylist("rain", "Daytime", List.of());
+    assertEquals(List.of(evening), MusicPresetsPanel.filterPresets(List.of(day, evening), "  RaIn  "));
   }
 }

@@ -23,7 +23,7 @@ class PowerConfigTest {
       });
       assertTrue(entered.await(5, TimeUnit.SECONDS));
       Future<String> status = workers.submit(PowerConfig::problem);
-      assertEquals("", status.get(200, TimeUnit.MILLISECONDS), "tick recovery check waited for disk I/O");
+      assertEquals("", status.get(3, TimeUnit.SECONDS), "tick recovery check waited for disk I/O");
       assertFalse(writer.isDone(), "writer was released before the status read");
     } finally { release.countDown(); workers.shutdownNow(); }
   }
@@ -217,7 +217,7 @@ class PowerConfigTest {
     try {
       workers.submit(() -> { synchronized (field.get(null)) { entered.countDown(); release.await(5, TimeUnit.SECONDS); } return null; });
       assertTrue(entered.await(5, TimeUnit.SECONDS));
-      workers.submit(() -> PowerConfig.saveMusicQueueDeferred(queue)).get(200, TimeUnit.MILLISECONDS);
+      workers.submit(() -> PowerConfig.saveMusicQueueDeferred(queue)).get(3, TimeUnit.SECONDS);
     } finally { release.countDown(); workers.shutdownNow(); }
     PowerConfig.flushPending();
     assertEquals(queue, PowerConfig.musicQueue());

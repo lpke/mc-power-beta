@@ -15,7 +15,6 @@ class MinimapBorderGeometryTest {
     double right() { return Math.max(Math.max(a.x, b.x), Math.max(c.x, d.x)); }
     double top() { return Math.min(Math.min(a.y, b.y), Math.min(c.y, d.y)); }
     double bottom() { return Math.max(Math.max(a.y, b.y), Math.max(c.y, d.y)); }
-    boolean covers(double x, double y) { return x >= left() && x < right() && y >= top() && y < bottom(); }
     List<Vertex> vertices() { return List.of(a, b, c, d); }
   }
 
@@ -51,11 +50,14 @@ class MinimapBorderGeometryTest {
     rectangle(mesh, -4, 238, 16, 113, 0, 97);
     rectangle(mesh, -4, 464, 16, 36, 0, 97);
     rectangle(mesh, 500, 464, 16, 36, 16, 97);
+    int[][] covers = new int[520][520];
+    for (var quad : mesh) {
+      for (double edge : new double[]{quad.left(), quad.right(), quad.top(), quad.bottom()}) assertEquals(Math.rint(edge), edge);
+      for (int y = (int)quad.top(); y < quad.bottom(); y++) for (int x = (int)quad.left(); x < quad.right(); x++) covers[y + 4][x + 4]++;
+    }
     for (int y = -4; y < 516; y++) for (int x = -4; x < 516; x++) {
       boolean interior = x >= 12 && x < 500 && y >= 12 && y < 500;
-      int covers = 0;
-      for (var quad : mesh) if (quad.covers(x + .5, y + .5)) covers++;
-      assertEquals(interior ? 0 : 1, covers, "square seam at " + x + "," + y);
+      if (covers[y + 4][x + 4] != (interior ? 0 : 1)) fail("square seam at " + x + "," + y);
     }
   }
 

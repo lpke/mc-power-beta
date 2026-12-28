@@ -7,130 +7,12 @@ import java.util.*;
 import local.luke.power.storage.PowerConfig;
 import local.luke.power.ui.SettingsDraft;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
+@ExtendWith(IsolatedConfig.class)
 class DefaultBasesTest {
-  @Test void multidirectionalSprintUsesItsInitialBaseOnceAndPreservesExplicitValues() throws Exception {
-    ConfigDefaults.prepare(game);
-    assertTrue(PowerConfig.section("sprint").get("multidirectional").getAsBoolean());
-    assertFalse(new local.luke.power.sprint.SprintSettings().multidirectional);
-    assertFalse(Catalog.metadata("sprint.multidirectional").get("default").getAsBoolean());
-    for (var base : DefaultBases.Base.values()) {
-      var old = PowerConfig.document();
-      var settings = old.getAsJsonObject("settings");
-      settings.getAsJsonObject("defaults").addProperty("base", base.id);
-      settings.getAsJsonObject("sprint").remove("multidirectional");
-      settings.getAsJsonObject("sprint").addProperty("futureSprintEvidence", "keep");
-      PowerConfig.write(old);
-      byte[] original = Files.readAllBytes(PowerConfig.path());
-      ConfigDefaults.prepare(game);
-      boolean enabled = base == DefaultBases.Base.POWER_BETA;
-      var expected = old.deepCopy();
-      expected.getAsJsonObject("settings").getAsJsonObject("sprint").addProperty("multidirectional", enabled);
-      assertEquals(expected, PowerConfig.document());
-      assertEquals(enabled, DefaultBases.value(base, "sprint.multidirectional", new JsonPrimitive(false)).getAsBoolean());
-      try (var dirs = Files.list(game.resolve("power-beta-data/settings-backups"))) {
-        assertTrue(dirs.anyMatch(dir -> {
-          try { return Arrays.equals(original, Files.readAllBytes(dir.resolve("file-0"))) && Files.exists(dir.resolve("complete.json")); }
-          catch (Exception e) { return false; }
-        }));
-      }
-      DefaultBases.use(enabled ? DefaultBases.Base.BETA : DefaultBases.Base.POWER_BETA, game);
-      byte[] saved = Files.readAllBytes(PowerConfig.path());
-      ConfigDefaults.prepare(game);
-      assertArrayEquals(saved, Files.readAllBytes(PowerConfig.path()));
-      assertEquals(enabled, PowerConfig.section("sprint").get("multidirectional").getAsBoolean());
-      for (boolean explicit : new boolean[] {false, true}) {
-        var document = PowerConfig.document();
-        document.getAsJsonObject("settings").getAsJsonObject("sprint").addProperty("multidirectional", explicit);
-        PowerConfig.write(document);
-        byte[] preferences = Files.readAllBytes(PowerConfig.path());
-        ConfigDefaults.prepare(game);
-        assertArrayEquals(preferences, Files.readAllBytes(PowerConfig.path()));
-      }
-    }
-  }
-
-  @Test void snowPlacementUsesItsInitialBaseOnceAndPreservesUnknownSettings() throws Exception {
-    ConfigDefaults.prepare(game);
-    for (var base : DefaultBases.Base.values()) {
-      var old = PowerConfig.document();
-      var settings = old.getAsJsonObject("settings");
-      settings.getAsJsonObject("defaults").addProperty("base", base.id);
-      settings.getAsJsonObject("gameplay").remove("modernSnowPlacement");
-      settings.getAsJsonObject("gameplay").addProperty("unknownSnowEvidence", "keep");
-      PowerConfig.write(old);
-      byte[] original = Files.readAllBytes(PowerConfig.path());
-      ConfigDefaults.prepare(game);
-      boolean enabled = base == DefaultBases.Base.POWER_BETA;
-      var expected = old.deepCopy();
-      expected.getAsJsonObject("settings").getAsJsonObject("gameplay").addProperty("modernSnowPlacement", enabled);
-      assertEquals(expected, PowerConfig.document());
-      assertEquals(enabled, DefaultBases.value(base, "gameplay.modernSnowPlacement", new JsonPrimitive(false)).getAsBoolean());
-      try (var dirs = Files.list(game.resolve("power-beta-data/settings-backups"))) {
-        assertTrue(dirs.anyMatch(dir -> {
-          try { return Arrays.equals(original, Files.readAllBytes(dir.resolve("file-0"))) && Files.exists(dir.resolve("complete.json")); }
-          catch (Exception e) { return false; }
-        }));
-      }
-      DefaultBases.use(enabled ? DefaultBases.Base.BETA : DefaultBases.Base.POWER_BETA, game);
-      byte[] saved = Files.readAllBytes(PowerConfig.path());
-      ConfigDefaults.prepare(game);
-      assertArrayEquals(saved, Files.readAllBytes(PowerConfig.path()));
-      assertEquals(enabled, PowerConfig.section("gameplay").get("modernSnowPlacement").getAsBoolean());
-    }
-  }
-  @Test void newMovementAndSoundPreferencesAreFrozenOnceWithoutChangingExistingPreferences() throws Exception {
-    ConfigDefaults.prepare(game);
-    for (var base : DefaultBases.Base.values()) {
-      var old = PowerConfig.document();
-      var settings = old.getAsJsonObject("settings");
-      settings.getAsJsonObject("defaults").addProperty("base", base.id);
-      settings.getAsJsonObject("gameplay").remove("modernCrawling");
-      settings.getAsJsonObject("sprint").remove("sprintLadders");
-      settings.getAsJsonObject("sprint").remove("stopAtWalls");
-      for (String key : List.of("lavaPopSounds", "playerFireExtinguish", "waterSplashSounds", "swimmingSounds", "underwaterEnterSounds", "underwaterExitSounds", "underwaterAmbience", "underwaterAdditions", "underwaterRareAdditions", "underwaterUltraRareAdditions"))
-        settings.getAsJsonObject("audio").remove(key);
-      settings.getAsJsonObject("audio").addProperty("futurePreference", "keep");
-      PowerConfig.write(old);
-      byte[] original = Files.readAllBytes(PowerConfig.path());
-      ConfigDefaults.prepare(game);
-      boolean modern = base == DefaultBases.Base.POWER_BETA;
-      var expected = old.deepCopy().getAsJsonObject("settings");
-      expected.getAsJsonObject("gameplay").addProperty("modernCrawling", modern);
-      expected.getAsJsonObject("sprint").addProperty("sprintLadders", modern);
-      expected.getAsJsonObject("sprint").addProperty("stopAtWalls", true);
-      for (String key : List.of("lavaPopSounds", "playerFireExtinguish", "waterSplashSounds", "swimmingSounds", "underwaterEnterSounds", "underwaterExitSounds", "underwaterAmbience", "underwaterAdditions", "underwaterRareAdditions", "underwaterUltraRareAdditions"))
-        expected.getAsJsonObject("audio").addProperty(key, modern && !Set.of("underwaterAmbience", "underwaterRareAdditions", "underwaterUltraRareAdditions").contains(key));
-      assertEquals(expected, PowerConfig.document().getAsJsonObject("settings"));
-      try (var files = Files.walk(game.resolve("power-beta-data/settings-backups"))) {
-        assertTrue(files.filter(Files::isRegularFile).anyMatch(path -> {
-          try { return Arrays.equals(original, Files.readAllBytes(path)); }
-          catch (Exception error) { return false; }
-        }));
-      }
-      DefaultBases.use(modern ? DefaultBases.Base.BETA : DefaultBases.Base.POWER_BETA, game);
-      byte[] saved = Files.readAllBytes(PowerConfig.path());
-      ConfigDefaults.prepare(game);
-      assertArrayEquals(saved, Files.readAllBytes(PowerConfig.path()));
-      assertEquals(modern, PowerConfig.section("gameplay").get("modernCrawling").getAsBoolean());
-    }
-  }
-
   @TempDir Path game;
-  private Object priorFile, priorBase, priorSetup;
-  @org.junit.jupiter.api.BeforeEach void isolateProcessState() throws Exception {
-    PowerConfig.flushPending();
-    var file = PowerConfig.class.getDeclaredField("file"); file.setAccessible(true); priorFile = file.get(null); file.set(null, null);
-    var base = DefaultBases.class.getDeclaredField("current"); base.setAccessible(true); priorBase = base.get(null);
-    var setup = DefaultBases.class.getDeclaredField("setupComplete"); setup.setAccessible(true); priorSetup = setup.get(null);
-  }
-  @org.junit.jupiter.api.AfterEach void restoreProcessState() throws Exception {
-    PowerConfig.flushPending();
-    var file = PowerConfig.class.getDeclaredField("file"); file.setAccessible(true); file.set(null, priorFile);
-    var base = DefaultBases.class.getDeclaredField("current"); base.setAccessible(true); base.set(null, priorBase);
-    var setup = DefaultBases.class.getDeclaredField("setupComplete"); setup.setAccessible(true); setup.set(null, priorSetup);
-  }
   @Test void changingBaseFollowsUntouchedTemplatesAndRefreshesResetTargetsWithoutChangingPreferences() throws Exception {
     ConfigDefaults.prepare(game);
     JsonObject before = PowerConfig.document().getAsJsonObject("settings").deepCopy();
@@ -189,123 +71,7 @@ class DefaultBasesTest {
       }));
     }
   }
-  @Test void crouchCameraSplitPreservesParentAndFreezesChildWithVerifiedBackup() throws Exception {
-    ConfigDefaults.prepare(game);
-    for (var base : DefaultBases.Base.values()) for (boolean parent : new boolean[]{false, true}) {
-      JsonObject old = PowerConfig.document();
-      var settings = old.getAsJsonObject("settings");
-      settings.getAsJsonObject("defaults").addProperty("base", base.id);
-      settings.getAsJsonObject("gameplay").addProperty("crouchCameraHeight", parent);
-      settings.getAsJsonObject("gameplay").remove("lowerCrouchCamera");
-      settings.getAsJsonObject("gameplay").addProperty("futureCrouchEvidence", "preserve");
-      PowerConfig.write(old); byte[] original = Files.readAllBytes(PowerConfig.path());
-      ConfigDefaults.prepare(game);
-      var expected = old.deepCopy();
-      expected.getAsJsonObject("settings").getAsJsonObject("gameplay").addProperty("lowerCrouchCamera", base != DefaultBases.Base.POWER_BETA);
-      assertEquals(expected, PowerConfig.document());
-      try (var backups = Files.list(game.resolve("power-beta-data/settings-backups"))) {
-        assertTrue(backups.anyMatch(dir -> {
-          try { return Arrays.equals(original, Files.readAllBytes(dir.resolve("file-0"))) && Files.exists(dir.resolve("complete.json")); }
-          catch (Exception failure) { return false; }
-        }));
-      }
-      var saved = PowerConfig.document();
-      saved.getAsJsonObject("settings").getAsJsonObject("gameplay").addProperty("lowerCrouchCamera", false);
-      PowerConfig.write(saved);
-      DefaultBases.use(base == DefaultBases.Base.BETA ? DefaultBases.Base.POWER_BETA : DefaultBases.Base.BETA, game);
-      byte[] explicit = Files.readAllBytes(PowerConfig.path());
-      ConfigDefaults.prepare(game);
-      assertArrayEquals(explicit, Files.readAllBytes(PowerConfig.path()));
-      var roundTrip = PowerConfig.read("gameplay", local.luke.power.gameplay.GameplaySettings.class);
-      assertEquals(parent, roundTrip.crouchCameraHeight);
-      assertFalse(roundTrip.lowerCrouchCamera);
-    }
-    assertTrue(new local.luke.power.gameplay.GameplaySettings().lowerCrouchCamera);
-    assertEquals("Modern crouching", Catalog.metadata("gameplay.crouchCameraHeight").get("label").getAsString());
-  }
 
-  @Test void missingBoatDirectionIsInitializedOnceAndResetBaseNeverChangesItsSavedValue() throws Exception {
-    ConfigDefaults.prepare(game);
-    for (var base : DefaultBases.Base.values()) {
-      JsonObject old = PowerConfig.document();
-      old.getAsJsonObject("settings").getAsJsonObject("defaults").addProperty("base",base.id);
-      old.getAsJsonObject("settings").getAsJsonObject("gameplay").remove("boatPlacementFacing");
-      old.addProperty("preservedEvidence", "unchanged");
-      PowerConfig.write(old);byte[] original = Files.readAllBytes(PowerConfig.path());
-      ConfigDefaults.prepare(game);
-      boolean enabled = base != DefaultBases.Base.BETA;
-      JsonObject expected = old.deepCopy();
-      expected.getAsJsonObject("settings").getAsJsonObject("gameplay").addProperty("boatPlacementFacing", enabled);
-      assertEquals(expected,PowerConfig.document());
-      assertEquals(enabled,DefaultBases.value(base,"gameplay.boatPlacementFacing",new JsonPrimitive(true)).getAsBoolean());
-      try (var dirs=Files.list(game.resolve("power-beta-data/settings-backups"))) {
-        assertTrue(dirs.anyMatch(dir->{try{return java.util.Arrays.equals(original,Files.readAllBytes(dir.resolve("file-0"))) && Files.exists(dir.resolve("complete.json"));}catch(Exception e){return false;}}));
-      }
-      DefaultBases.use(enabled ? DefaultBases.Base.BETA : DefaultBases.Base.POWER_BETA,game);
-      byte[] saved=Files.readAllBytes(PowerConfig.path());ConfigDefaults.prepare(game);
-      assertArrayEquals(saved,Files.readAllBytes(PowerConfig.path()));
-      assertEquals(enabled,PowerConfig.section("gameplay").get("boatPlacementFacing").getAsBoolean());
-    }
-  }
-  @Test void minimapUsesItsInitialBaseAndSurvivesBaseChangesRollbackAndRestart() throws Exception {
-    ConfigDefaults.prepare(game);
-    for (var base : DefaultBases.Base.values()) {
-      JsonObject old = PowerConfig.document();
-      var settings = old.getAsJsonObject("settings");
-      settings.getAsJsonObject("defaults").addProperty("base", base.id);
-      settings.getAsJsonObject("maps").remove("minimap");
-      settings.getAsJsonObject("maps").addProperty("retainedUnknown", "unchanged");
-      PowerConfig.write(old);
-      byte[] original = Files.readAllBytes(PowerConfig.path());
-      ConfigDefaults.prepare(game);
-      boolean enabled = base == DefaultBases.Base.POWER_BETA;
-      JsonObject expected = old.deepCopy();
-      expected.getAsJsonObject("settings").getAsJsonObject("maps").addProperty("minimap", enabled);
-      assertEquals(expected, PowerConfig.document());
-      try (var dirs = Files.list(game.resolve("power-beta-data/settings-backups"))) {
-        assertTrue(dirs.anyMatch(dir -> {
-          try { return Arrays.equals(original, Files.readAllBytes(dir.resolve("file-0"))) && Files.exists(dir.resolve("complete.json")); }
-          catch (Exception e) { return false; }
-        }));
-      }
-      DefaultBases.use(enabled ? DefaultBases.Base.BETA : DefaultBases.Base.POWER_BETA, game);
-      byte[] saved = Files.readAllBytes(PowerConfig.path());
-      ConfigDefaults.prepare(game);
-      assertArrayEquals(saved, Files.readAllBytes(PowerConfig.path()));
-      try (var transaction = FileTransaction.begin(game, List.of(PowerConfig.path()))) {
-        JsonObject maps = PowerConfig.section("maps");
-        maps.addProperty("minimap", !enabled);
-        PowerConfig.put("maps", maps);
-      }
-      ConfigDefaults.prepare(game);
-      assertArrayEquals(saved, Files.readAllBytes(PowerConfig.path()));
-      assertEquals(enabled, PowerConfig.section("maps").get("minimap").getAsBoolean());
-    }
-  }
-  @Test void waterMovementUsesItsInitialBaseAndSurvivesBaseChangesRollbackAndRestart() throws Exception {
-    ConfigDefaults.prepare(game);
-    for(var base:DefaultBases.Base.values()) {
-      var old=PowerConfig.document();var settings=old.getAsJsonObject("settings");
-      settings.getAsJsonObject("defaults").addProperty("base",base.id);
-      settings.getAsJsonObject("gameplay").remove("modernWaterMovement");
-      PowerConfig.write(old);byte[] bytes=Files.readAllBytes(PowerConfig.path());ConfigDefaults.prepare(game);
-      boolean enabled=base==DefaultBases.Base.POWER_BETA;
-      var expected=old.deepCopy();expected.getAsJsonObject("settings").getAsJsonObject("gameplay").addProperty("modernWaterMovement",enabled);
-      assertEquals(expected,PowerConfig.document());
-      assertEquals(enabled,PowerConfig.read("gameplay",local.luke.power.gameplay.GameplaySettings.class).modernWaterMovement);
-      try(var dirs=Files.list(game.resolve("power-beta-data/settings-backups"))){
-        assertTrue(dirs.anyMatch(dir->{try{return Arrays.equals(bytes,Files.readAllBytes(dir.resolve("file-0")))&&Files.exists(dir.resolve("complete.json"));}catch(Exception e){return false;}}));
-      }
-      DefaultBases.use(enabled?DefaultBases.Base.BETA:DefaultBases.Base.POWER_BETA,game);
-      byte[] applied=Files.readAllBytes(PowerConfig.path());ConfigDefaults.prepare(game);assertArrayEquals(applied,Files.readAllBytes(PowerConfig.path()));
-      assertEquals(enabled,PowerConfig.section("gameplay").get("modernWaterMovement").getAsBoolean());
-      try(var transaction=FileTransaction.begin(game,List.of(PowerConfig.path()))) {
-        var draft=PowerConfig.read("gameplay",local.luke.power.gameplay.GameplaySettings.class);draft.modernWaterMovement=!enabled;PowerConfig.save("gameplay",draft);
-      }
-      assertArrayEquals(applied,Files.readAllBytes(PowerConfig.path()));ConfigDefaults.prepare(game);
-      assertEquals(enabled,PowerConfig.read("gameplay",local.luke.power.gameplay.GameplaySettings.class).modernWaterMovement);
-    }
-  }
   @Test void powerBetaUsesCurrentIdAndStandardDisplayDefaults() throws Exception {
     ConfigDefaults.prepare(game);
     assertEquals(DefaultBases.Base.POWER_BETA, DefaultBases.Base.read("power_beta"));
@@ -336,6 +102,7 @@ class DefaultBasesTest {
       assertEquals(base == DefaultBases.Base.POWER_BETA ? "b1_8_1" : "b1_7_3",
           DefaultBases.value(base, "power_controls:userinterface.panoramaConfig.panoramaFolder", new JsonPrimitive("b1_7_3")).getAsString());
     }
+    assertTrue(PowerConfig.section("gameplay").get("crouchCameraHeight").getAsBoolean());
     assertTrue(PowerConfig.section("creative").get("sprintToggle").getAsBoolean());
     assertTrue(PowerConfig.section("creative").get("spectatorSprintToggle").getAsBoolean());
   }

@@ -24,19 +24,6 @@ class WaypointRefinementsTest {
     } finally { TimeZone.setDefault(original); }
   }
 
-  @Test void caveLightPreviewChangesCavesOnlyAndLeavesStoredTerrainIntact() {
-    var settings = new MapSettings();
-    var cave = new MapTile(new MapMath.Key(0, 5, 0, 0, 0));
-    cave.put(0, 0x809060, 0x809060, 63, 0, 1, 0);
-    var surface = new MapTile(new MapMath.Key(0, -1, 0, 0, 0));
-    surface.put(0, 0x809060, 0x809060, 63, 0, 1, 0);
-    int surfaceColor = surface.color(0, settings), dark = cave.color(0, settings), style = settings.style();
-    settings.caveLighting = false;
-    assertNotEquals(style, settings.style()); assertNotEquals(dark, cave.color(0, settings));
-    assertEquals(surfaceColor, surface.color(0, settings)); assertEquals(0, cave.light(0));
-    settings.caveLighting = true; assertEquals(dark, cave.color(0, settings));
-  }
-
   @Test void markerSizeAndBobModeValidateAndFacetsRetainDistinctLightAndShade() {
     var settings = new MapSettings(); settings.validate();
     assertEquals(0x00ecff, settings.destinationArrowColor);

@@ -1,10 +1,24 @@
 # Builds and runtime testing
 
-- Java 21 and Python 3. Run `python3 tools/build_pack.py` from this directory.
-  It builds sequentially, runs unit tests and exports a clean Prism ZIP. Do not run
-  Loom builds concurrently; their mapping caches are shared.
-  Add `--offline` when all pinned Gradle dependencies are cached to avoid remote
-  metadata checks; the same option is available in `tools/build_utilities.py`.
+- Unit tests: `python3 tools/run_tests.py`. It covers every module and the Python
+  tools in seconds, except `validation-mod`, whose own build runs its tests. Name
+  suites (`root controls`) or use `--tests '*Map*'` to narrow it, and `--rerun` to
+  ignore cached results. A changed build input refreshes the test classpaths first,
+  which takes about a minute.
+- Tests run in `tests/build.gradle` without Loom, from a local copy of each build's
+  own classpaths. A new `src/test` folder is found automatically. Suites run in
+  parallel, and so do root test classes. Keep them independent: use `@TempDir`,
+  `@ExtendWith(IsolatedConfig.class)` for settings, and `MapIO.awaitQueued()` or
+  injected clocks instead of sleeps.
+- Add a preference that existing installs should gain to `AddedPreferencesTest`,
+  not to a new bootstrap test.
+- Full build: `python3 tools/build_pack.py`, with Java 21 and Python 3. It runs every
+  test, builds sequentially and exports a clean Prism ZIP. Do not run Loom builds
+  concurrently; their mapping caches are shared. Scripts start them through
+  `tools/loom.py`, which shares one daemon and stops it afterwards.
+  Cached dependencies are always tried first. `--offline` never fetches missing ones;
+  `tools/build_utilities.py` has the same option. If a stopped build makes Loom fail to
+  set up Minecraft, run once without it.
 - `src/` owns the Options UI, config adapters, audio, overlays and integration.
   `modules/creative`, `building` and `worldedit` have their own builds.
   Other modules use `source-build/modules.json`; their original Gradle files are
@@ -12,9 +26,8 @@
 - Utility JARs are compiled here and nested inside Power Beta. Six platform,
   authentication and performance JARs remain external. Disabled vendor artifacts are retained for reference, not shipped.
   Review pinned dependency manifests before changing platform binaries.
-- Root tests: `./gradlew --no-daemon test`. Utility build:
-  `python3 tools/build_utilities.py [MODULE ...]`. For a pack already built,
-  `python3 tools/build_pack.py --skip-build` only assembles the export.
+- Utility JARs without tests: `python3 tools/build_utilities.py [MODULE ...]`. For a
+  pack already built, `python3 tools/build_pack.py --skip-build` only assembles the export.
 - Texture editing uses source PNGs and `tools/preview_textures.py --instance ...
   [--watch]`; see `docs/texture-editing.md`. Source PNGs are authoritative; preview
   ZIPs are disposable and untracked. A preview needs no build or release.
@@ -69,7 +82,7 @@ response; do not merely list files or offer to remove them later.
    working directories. Never clean Loom caches while a build is running or remove
    files needed by a pending check. Verify the current release and required backups
    before removing superseded copies.
-2. Inspect every build, including the root, `validation-mod`, `source-build`,
+2. Inspect every build, including the root, `tests`, `validation-mod`, `source-build`,
    `input-api` and independent modules. Remove accumulated `build/loom-cache/`
    remapping intermediates, abandoned `zipfstmp*.tmp` files and project-local
    `.gradle/loom-cache/remapped_mods/` derivatives after their last use. Check

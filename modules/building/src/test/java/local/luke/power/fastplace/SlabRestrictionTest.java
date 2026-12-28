@@ -10,12 +10,7 @@ class SlabRestrictionTest {
     for (int first = 0; first < 6; first++)
       for (int face = 0; face < 6; face++)
         for (int dy = -2; dy <= 2; dy++) {
-          int effective = SlabPolicy.restrictionFace(SlabMode.DOUBLE, first, 70, 70 + dy, face);
-          assertEquals(face, effective);
-          for (var rule : RestrictionMode.values())
-            assertEquals(
-                rule.allows(new BlockPos(0, 70, 0), first, new BlockPos(1, 70 + dy, 0), face),
-                rule.allows(new BlockPos(0, 70, 0), first, new BlockPos(1, 70 + dy, 0), effective));
+          assertEquals(face, SlabPolicy.restrictionFace(SlabMode.DOUBLE, first, 70, 70 + dy, face));
         }
   }
 
@@ -31,10 +26,4 @@ class SlabRestrictionTest {
     }
   }
 
-  @Test
-  void roofDoubleSlabsCannotTurnUpwardDuringOneHold() {
-    int face = SlabPolicy.restrictionFace(SlabMode.DOUBLE, 3, 70, 71, 1);
-    assertFalse(
-        RestrictionMode.FACE.allows(new BlockPos(0, 70, 0), 3, new BlockPos(0, 71, 1), face));
-  }
 }

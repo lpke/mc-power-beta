@@ -113,27 +113,4 @@ class AudioTest {
     assertFalse(Files.exists(dir.resolve("missing")));
   }
 
-  @Test
-  void selectorAvoidsRepeatsAndHandlesEmptyOrSingletonLibraries() {
-    TrackSelector s = new TrackSelector();
-    Random r = new Random(1);
-    assertNull(s.choose(List.<String>of(), true, true, r, x -> x));
-    assertEquals("only", s.choose(List.of("only"), true, true, r, x -> x));
-    String last = "";
-    for (int i = 0; i < 10000; i++) {
-      String next = s.choose(List.of("a", "b", "c"), true, true, r, x -> x);
-      assertNotEquals(last, next);
-      last = next;
-    }
-  }
-
-  @Test
-  void sequentialSelectionIsStable() {
-    TrackSelector s = new TrackSelector();
-    Random r = new Random(1);
-    for (int i = 0; i < 10; i++)
-      assertEquals(
-          List.of("a", "b", "c").get(i % 3),
-          s.choose(List.of("a", "b", "c"), false, true, r, x -> x));
-  }
 }

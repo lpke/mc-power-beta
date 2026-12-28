@@ -15,7 +15,7 @@ class WaypointsTest {
     var result = new WaypointStore(root, m -> fail(m));
     for (int n = 0; n < 2000 && !result.ready(); n++) {
       result.tick();
-      Thread.sleep(1);
+      MapIO.awaitQueued();
     }
     assertTrue(result.ready());
     return result;
@@ -94,9 +94,9 @@ class WaypointsTest {
     Files.writeString(root.resolve("waypoints.json"), json);
     var errors = new ArrayList<String>();
     var store = new WaypointStore(root, errors::add);
-    for (int n = 0; n < 100; n++) {
+    for (int n = 0; n < 10; n++) {
       store.tick();
-      Thread.sleep(1);
+      MapIO.awaitQueued();
     }
     assertFalse(store.ready());
     assertFalse(errors.isEmpty());
@@ -129,7 +129,7 @@ class WaypointsTest {
     var store = new WaypointStore(root, errors::add);
     for (int i = 0; i < 1000 && !store.ready(); i++) {
       store.tick();
-      Thread.sleep(1);
+      MapIO.awaitQueued();
     }
     var first = new Waypoint();
     first.name = "First";
@@ -163,7 +163,7 @@ class WaypointsTest {
     assertEquals(1, queue.size());
     for (int i = 0; i < 1000 && !store.ready(); i++) {
       store.tick();
-      Thread.sleep(1);
+      MapIO.awaitQueued();
     }
     assertTrue(queue.flush(store));
     assertEquals(0, queue.size());

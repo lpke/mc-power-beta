@@ -1,0 +1,78 @@
+// Compiles and tests every module without Loom. Run it through tools/run_tests.py, which keeps
+// the classpaths in build/deps current. Release jars come from the modules' own builds.
+import groovy.json.JsonSlurper
+
+plugins { id 'java-base' }
+
+def pack = rootDir.parentFile
+def read = { path -> providers.fileContents(layout.projectDirectory.file(path)).asText.get() }
+def suites = new JsonSlurper().parseText(read('build/deps/suites.json')).suites
+def textures = new JsonSlurper().parseText(read('../textures/manifest.json')).groups
+def utilityVersions = new JsonSlurper().parseText(read('../source-build/modules.json')).values().collectEntries { [it.source, "${it.version}+powerbeta.1"] }
+def pattern = providers.gradleProperty('tests').orNull
+def rerun = providers.gradleProperty('rerun').present
+def memory = new File('/dev/shm')
+layout.buildDirectory = file('build/out')
+
+suites.each { name, suite ->
+    def module = new File(pack, suite.dir)
+    // The release builds place textures and stamp versions. Everything else is read from the source tree.
+    def generated = tasks.register("${name}Resources", Sync) {
+        into layout.buildDirectory.dir("resources/$name")
+        def metadata = new File(module, 'src/main/resources/fabric.mod.json')
+        if (metadata.file) {
+            def version = utilityVersions[suite.dir] ?: (read("../$suite.dir/gradle.properties") =~ /(?m)^mod_version\s*=\s*(.+)$/)[0][1]
+            inputs.property 'version', version
+            from(metadata) { expand version: version }
+        }
+        textures.findAll { it.project == suite.dir }.each { group ->
+            def source = new File(pack, "textures/$group.source"), target = new File(group.target)
+            from(source) {
+                into source.directory ? group.target : target.parent
+                if (!source.directory) rename { target.name }
+            }
+        }
+        if (name == 'input-api') from(new File(pack, 'modules/controls/src/main/resources')) { include 'assets/power_controls/panoramas.json' }
+    }
+    sourceSets.create("${name}Main") {
+        java.srcDirs = [new File(module, 'src/main/java')]
+        output.dir(generated)
+        output.dir(new File(module, 'src/main/resources'))
+    }
+    sourceSets.create("${name}Test") {
+        java.srcDirs = [new File(module, 'src/test/java')]
+        resources.srcDirs = [new File(module, 'src/test/resources')]
+    }
+}
+
+suites.each { name, suite ->
+    def module = new File(pack, suite.dir)
+    def main = sourceSets.getByName("${name}Main"), test = sourceSets.getByName("${name}Test")
+    def jars = { kind -> files(suite.jars[kind].collect { "build/deps/jars/$it" }) }
+    def modules = { kind -> suite.modules[kind].collect { sourceSets.getByName("${it}Main").output } }
+    def classes = { kind -> files(modules(kind)*.classesDirs) + jars(kind) }
+    main.compileClasspath = classes('compile')
+    main.annotationProcessorPath = jars('processors')
+    test.compileClasspath = main.output.classesDirs + classes('testCompile')
+    test.runtimeClasspath = test.output + main.output + files(modules('testRuntime')) + jars('testRuntime')
+    if (!suite.tests) return
+    tasks.register(name, Test) {
+        testClassesDirs = test.output.classesDirs
+        classpath = test.runtimeClasspath
+        workingDir = module
+        maxParallelForks = name == 'root' ? 10 : 1
+        // Short runs start faster without the optimising compiler. Memory-backed files make every fsync free.
+        jvmArgs '-XX:TieredStopAtLevel=1', '-XX:+UseSerialGC', '-Xshare:auto'
+        if (memory.directory) systemProperty 'java.io.tmpdir', memory.path
+        useJUnitPlatform()
+        testLogging.quiet { events 'failed'; exceptionFormat 'full' }
+        reports.html.required = false
+        filter { if (pattern) { includeTestsMatching pattern; failOnNoMatchingTests = false } }
+        if (rerun) outputs.upToDateWhen { false }
+    }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-nowarn', '-XDsuppressNotes']
+}

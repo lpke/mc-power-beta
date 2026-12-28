@@ -7,8 +7,10 @@ import java.nio.file.*;
 import java.util.List;
 import local.luke.power.storage.PowerConfig;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
+@ExtendWith(IsolatedConfig.class)
 class ConfigDefaultsTest {
   @TempDir Path game;
 

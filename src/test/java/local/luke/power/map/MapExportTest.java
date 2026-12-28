@@ -23,13 +23,9 @@ class MapExportTest {
     settings.heightShading = false;
     settings.slopeShading = false;
     MapExport.start(
-        cache, new MapProjection(32, 32, 128, 0, 0, 8192, 4096, 0), 0, -1, settings, 0, true);
-    String status = "";
-    for (int i = 0; i < 10000; i++) {
-      status = MapExport.status();
-      if (status.startsWith("Exported") || status.contains("failed")) break;
-      Thread.sleep(1);
-    }
+        cache, new MapProjection(32, 32, 128, 0, 0, 8192, 512, 0), 0, -1, settings, 0, true);
+    MapIO.awaitQueued();
+    String status = MapExport.status();
     assertTrue(status.startsWith("Exported"), status);
     Path file;
     try (var files = Files.list(root.resolve("exports"))) {
@@ -37,7 +33,7 @@ class MapExportTest {
     }
     var image = ImageIO.read(file.toFile());
     assertEquals(4096, image.getWidth());
-    assertEquals(2048, image.getHeight());
+    assertEquals(256, image.getHeight());
     assertEquals(0xffff0000, image.getRGB(100, 100));
     assertEquals(0xff0000ff, image.getRGB(4000, 100));
     cache.finish();
@@ -59,12 +55,8 @@ class MapExportTest {
       MapCodec.write(root.resolve(key.file()), tile);
       MapExport.start(
           cache, new MapProjection(border, 32, 1, 0, 0, 200, 100, 0), 0, -1, settings, 0, true);
-      String status = "";
-      for (int i = 0; i < 5000; i++) {
-        status = MapExport.status();
-        if (status.startsWith("Exported") || status.contains("failed")) break;
-        Thread.sleep(1);
-      }
+      MapIO.awaitQueued();
+      String status = MapExport.status();
       assertTrue(status.startsWith("Exported"), status);
       var image =
           ImageIO.read(

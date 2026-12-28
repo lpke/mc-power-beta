@@ -50,6 +50,7 @@ class ControlLinksTest {
       assertTrue(ControlLinks.controls(session, neighbour).isEmpty(), neighbour.id);
       assertFalse(ControlLinks.hasControls(neighbour), neighbour.id);
       assertTrue(ControlLinks.enabled(session, key), key.id);
+      assertTrue(ControlLinks.enabled(session(List.of(key)), key), key.id);
     }
   }
   @Test void actionsWithoutAnExactSettingDoNotLinkToIncidentalTuningOrMessages() {
@@ -114,9 +115,5 @@ class ControlLinksTest {
     assertTrue(ControlLinks.controls(session, speed).isEmpty());
     assertTrue(ControlLinks.controls(session, rule).isEmpty());
     assertTrue(ControlLinks.enabled(session(List.of(key, activation, speed)), key));
-  }
-  @Test void sharedFlightSprintRemainsAvailableWithoutRetiredFeatureSwitches() {
-    var key = setting("keys.power_creative.sprint");
-    assertTrue(ControlLinks.enabled(session(List.of(key)), key));
   }
 }

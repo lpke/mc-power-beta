@@ -448,7 +448,7 @@ class MapStorageTest {
       for (int attempt = 0; attempt < 4000 && current == null; attempt++) {
         cache.tick();
         current = cache.get(key);
-        if (current == null) Thread.sleep(1);
+        if (current == null) MapIO.awaitQueued();
       }
       assertNotNull(current);
       current.put(0, 0x123456 + n, 0x654321, 64, 2, 1, 4);
@@ -472,7 +472,7 @@ class MapStorageTest {
     for (int i = 0; i < 1000 && loaded == null; i++) {
       another.tick();
       loaded = another.get(futureTile.key);
-      Thread.sleep(1);
+      MapIO.awaitQueued();
     }
     assertNotNull(loaded);
     assertTrue(loaded.readOnly);

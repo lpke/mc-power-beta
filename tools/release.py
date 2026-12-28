@@ -154,7 +154,6 @@ def publish(args):
     if remote_head(config['repository']) != commit or remote_head(config['websiteRepository']) != site_commit:
         raise ValueError('Push the reviewed commits before publishing')
     if not args.skip_build:
-        run('python3', '-m', 'unittest', 'discover', '-s', 'tools/tests')
         run('python3', 'tools/build_pack.py')
     version = pack_version()
     notes = release_notes()

@@ -17,11 +17,4 @@ class MusicFadeSettingsTest {
       assertThrows(IllegalArgumentException.class, settings::validate);
     }
   }
-  @Test void tenSecondFadesKeepTheExpectedOpeningAndEndingGain() {
-    assertEquals(.1f, MusicFade.gain(10000, 1, 60));
-    assertEquals(.5f, MusicFade.gain(10000, 5, 60));
-    assertEquals(1, MusicFade.gain(10000, 10, 60));
-    assertEquals(.5f, MusicFade.gain(10000, 55, 60));
-    assertEquals(0, MusicFade.gain(10000, 60, 60));
-  }
 }

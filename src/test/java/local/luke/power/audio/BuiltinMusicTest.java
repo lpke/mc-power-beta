@@ -31,13 +31,17 @@ class BuiltinMusicTest {
     assertEquals("Beta / Credits", BuiltinMusic.find("music:alpha.ogg").group());
     assertEquals("Tricky Trials / Records", BuiltinMusic.find("music:creator.ogg").group());
   }
-  @Test void everyBundledFileMatchesTheOfficialAssetIndex() throws Exception {
-    for (var track : BuiltinMusic.TRACKS) try (var in = getClass().getResourceAsStream("/assets/powerbeta/music/" + track.file())) {
+  @Test void everyBundledFileMatchesTheOfficialAssetIndex() {
+    BuiltinMusic.TRACKS.parallelStream().forEach(BuiltinMusicTest::assertOfficialFile);
+  }
+  private static void assertOfficialFile(BuiltinMusic.Track track) {
+    try (var in = BuiltinMusicTest.class.getResourceAsStream("/assets/powerbeta/music/" + track.file())) {
       assertNotNull(in, track.file());
-      byte[] data = in.readAllBytes();
-      assertEquals(track.size(), data.length, track.file());
-      assertEquals(track.sha1(), HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(data)), track.file());
-    }
+      var digest = MessageDigest.getInstance("SHA-1"); byte[] buffer = new byte[1 << 16]; long size = 0;
+      for (int read; (read = in.read(buffer)) > 0; size += read) digest.update(buffer, 0, read);
+      assertEquals(track.size(), size, track.file());
+      assertEquals(track.sha1(), HexFormat.of().formatHex(digest.digest()), track.file());
+    } catch (java.io.IOException | java.security.GeneralSecurityException failure) { throw new AssertionError(track.file(), failure); }
   }
   @Test void extraAndDimensionTracksRemainAvailableOutsideBeta() {
     assertEquals(15, BuiltinMusic.TRACKS.stream().filter(t -> t.usage().equals("Album extras")).count());

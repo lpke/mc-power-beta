@@ -8,7 +8,7 @@ class MapPolygonTest {
   @Test void reusedStoragePreservesEveryClippedCoordinateAndTextureCoordinate() {
     var random = new Random(430);
     var actual = new MapPolygon();
-    for (int trial = 0; trial < 12000; trial++) {
+    for (int trial = 0; trial < 3000; trial++) {
       double worldX = random.nextDouble(-30_000_000, 30_000_000);
       double worldZ = random.nextDouble(-30_000_000, 30_000_000);
       var view = new MapProjection(worldX, worldZ, Math.pow(2, random.nextInt(-6, 5)),

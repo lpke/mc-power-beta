@@ -53,6 +53,9 @@ class TrackSelectorTest {
     assertEquals("a", selector.reserve("world", List.of("a", "b"), true, true, fixed, id -> id));
     selector.played("world", "a");
     assertEquals("b", selector.reserve("world", List.of("a", "b"), true, true, fixed, id -> id));
+    selector.played("world", "b");
+    assertEquals("b", selector.reserve("world", List.of("b"), true, true, random, id -> id));
+    assertNull(selector.reserve("world", List.<String>of(), true, true, random, id -> id));
   }
 
   @Test void explicitMiddleTrackReplacesAnyOldReservationAndWrapsInSavedOrder() {

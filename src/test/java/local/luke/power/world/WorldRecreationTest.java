@@ -3,22 +3,18 @@ package local.luke.power.world;
 import static org.junit.jupiter.api.Assertions.*;
 import java.io.*;
 import java.nio.file.*;
+import local.luke.power.config.IsolatedConfig;
 import local.luke.power.rules.*;
 import local.luke.power.storage.PowerConfig;
 import net.minecraft.nbt.*;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
+@ExtendWith(IsolatedConfig.class)
 class WorldRecreationTest {
   @TempDir Path game;
-  private Path previousConfig;
-  @BeforeEach void configure() throws Exception {
-    PowerConfig.flushPending(); var field = PowerConfig.class.getDeclaredField("file"); field.setAccessible(true);
-    previousConfig = (Path)field.get(null); field.set(null, null); PowerConfig.configure(game.resolve("config/power-beta.json"));
-  }
-  @AfterEach void restoreConfig() throws Exception {
-    PowerConfig.flushPending(); var field = PowerConfig.class.getDeclaredField("file"); field.setAccessible(true); field.set(null, previousConfig);
-  }
+  @BeforeEach void configure() { PowerConfig.configure(game.resolve("config/power-beta.json")); }
   @Test void recreationCopiesOnlySeedRulesDifficultyAndNameWithoutEditingSource() throws Exception {
     Path world = game.resolve("saves/World"); Files.createDirectories(world);
     NbtCompound root = new NbtCompound(), data = new NbtCompound(), player = new NbtCompound();

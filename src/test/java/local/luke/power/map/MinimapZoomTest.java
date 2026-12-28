@@ -13,19 +13,16 @@ class MinimapZoomTest {
       var restored = gson.fromJson(gson.toJson(settings), MapSettings.class);
       assertEquals(action, restored.middleClickAction); assertDoesNotThrow(restored::validate);
     }
+    for (var base : local.luke.power.config.DefaultBases.Base.values()) {
+      assertEquals(5, local.luke.power.config.DefaultBases.value(base, "maps.middleClickAction",
+          new com.google.gson.JsonPrimitive(5)).getAsInt());
+      assertTrue(local.luke.power.config.DefaultBases.value(base, "maps.zoomWhileExpanded",
+          new com.google.gson.JsonPrimitive(true)).getAsBoolean());
+    }
     for (int action : new int[]{-1, 10}) {
       var settings = new MapSettings(); settings.middleClickAction = action;
       assertThrows(IllegalArgumentException.class, settings::validate);
     }
-  }
-  @Test void expandedWheelDefaultsOnWithoutReplacingSavedOptOuts() {
-    var gson = new Gson();
-    assertTrue(gson.fromJson("{}", MapSettings.class).zoomWhileExpanded);
-    var optedOut = gson.fromJson("{\"zoomWhileExpanded\":false}", MapSettings.class);
-    assertFalse(gson.fromJson(gson.toJson(optedOut), MapSettings.class).zoomWhileExpanded);
-    for (var base : local.luke.power.config.DefaultBases.Base.values())
-      assertTrue(local.luke.power.config.DefaultBases.value(base, "maps.zoomWhileExpanded",
-          new com.google.gson.JsonPrimitive(true)).getAsBoolean());
   }
   @Test void resetUsesTheChosenStepAndOldPreferencesStartAtOneAndAQuarter() {
     double[] steps = {.25, .5, 1.25, 2.5, 4};
@@ -69,14 +66,6 @@ class MinimapZoomTest {
     assertArrayEquals(new MapSettings().zoomSteps, gson.fromJson("{}", MapSettings.class).zoomSteps);
     assertThrows(IllegalArgumentException.class, () -> gson.fromJson("{\"zoomSteps\":[2,1]}", MapSettings.class).validate());
   }
-  @Test void simultaneousCaveAndZoomChangesDoNotCompareDifferentWorldExtents() {
-    assertTrue(MinimapBuffer.replacementKnown(true, false, 81, 0));
-    assertFalse(MinimapBuffer.replacementKnown(false, false, 81, 0));
-    assertTrue(MinimapBuffer.replacementKnown(false, false, 81, 1));
-    assertFalse(MinimapBuffer.replacementKnown(false, true, 81, 72));
-    assertTrue(MinimapBuffer.replacementKnown(false, true, 81, 73));
-    assertFalse(MinimapBuffer.replacementKnown(false, true, 0, 0));
-  }
   @Test void animationUsesAbsoluteTimeAndReachesAnExactDecimalEndpoint() {
     var zoom = new MinimapZoom(); zoom.set(.26, 0); zoom.set(2.27, 1_000);
     assertEquals(.26, zoom.value(1_000));
@@ -97,6 +86,7 @@ class MinimapZoomTest {
     assertTrue(MinimapBuffer.replacementReady(false, true, 81, 73, 0));
     assertFalse(MinimapBuffer.replacementReady(false, true, 0, 0, 0));
     assertTrue(MinimapBuffer.replacementReady(false, false, 81, 1, 0));
+    assertFalse(MinimapBuffer.replacementReady(false, false, 81, 0, 0));
   }
   @Test void zoomingOutStartsImmediatelyAndCanReverseBeforeTheFirstTransitionEnds() {
     var zoom = new MinimapZoom(); zoom.set(4, 0); zoom.set(.25, 1_000);

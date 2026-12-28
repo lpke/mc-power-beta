@@ -109,11 +109,13 @@ class SettingTest {
           Setting.Kind.LIST, new JsonArray(), new JsonArray(), 0, 0, 1, List.of(), false);
       if (id.equals("other") || id.equals("audio.exclusions")) assertThrows(IllegalArgumentException.class, () -> s.validate(tracks));
       else assertDoesNotThrow(() -> s.validate(tracks));
-      JsonArray oversized = new JsonArray();
-      oversized.add("x".repeat(4194304));
-      assertThrows(IllegalArgumentException.class, () -> s.parse(oversized.toString()));
-      assertEquals(new JsonArray(), s.value);
     }
+    Setting playlists = new Setting("audio.playlists", "audio", "Audio", "Music data", "Music selection", "",
+        Setting.Kind.LIST, new JsonArray(), new JsonArray(), 0, 0, 1, List.of(), false);
+    JsonArray oversized = new JsonArray();
+    oversized.add("x".repeat(4194304));
+    assertThrows(IllegalArgumentException.class, () -> playlists.parse(oversized.toString()));
+    assertEquals(new JsonArray(), playlists.value);
   }
 
   Setting number(Setting.Kind kind, double value) {

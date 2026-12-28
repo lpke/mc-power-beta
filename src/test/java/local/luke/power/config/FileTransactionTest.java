@@ -65,8 +65,7 @@ class FileTransactionTest {
   }
 
   @Test
-  void refusesLinkedParentDirectories() throws Exception {
-    Path outside = Files.createTempDirectory(game.getParent(), "external-config-");
+  void refusesLinkedParentDirectories(@TempDir Path outside) throws Exception {
     Files.createSymbolicLink(game.resolve("config"), outside);
     assertThrows(
         java.io.IOException.class,

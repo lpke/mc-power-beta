@@ -15,20 +15,6 @@ class TitleGridDimensionsTest {
         grid, grid, 0, 0, 1, List.of(), false);
   }
 
-  @Test void draggingEitherDimensionThroughPaintedCellsRetainsTheDraftAndRestoresTheControl() {
-    Setting lines = lines("   *", " *  ");
-    var original = lines.value.deepCopy();
-    var dimensions = new TitleGridDimensions(lines);
-    for (Setting control : List.of(dimensions.columns, dimensions.rows)) {
-      control.slide(0);
-      String error = assertDoesNotThrow(() -> dimensions.apply(control));
-      assertEquals("Erase occupied tiles before shrinking the grid", error);
-      assertEquals(original, lines.value);
-      assertEquals(4, dimensions.columns.value.getAsInt());
-      assertEquals(2, dimensions.rows.value.getAsInt());
-    }
-  }
-
   @Test void everySliderSizeEitherFitsOrLeavesPaintIntact() {
     for (boolean columns : new boolean[]{true, false})
       for (int size = 1; size <= (columns ? 80 : 12); size++) {
@@ -38,7 +24,7 @@ class TitleGridDimensionsTest {
         control.slide((size - 1d) / (control.max - 1));
         String error = assertDoesNotThrow(() -> dimensions.apply(control));
         boolean fits = size >= (columns ? 3 : 2);
-        assertEquals(fits, error.isEmpty());
+        assertEquals(fits ? "" : "Erase occupied tiles before shrinking the grid", error);
         assertEquals(fits ? size : columns ? 4 : 2, control.value.getAsInt());
         assertEquals('*', lines.value.getAsJsonArray().get(0).getAsString().charAt(2));
         assertEquals('*', lines.value.getAsJsonArray().get(1).getAsString().charAt(1));

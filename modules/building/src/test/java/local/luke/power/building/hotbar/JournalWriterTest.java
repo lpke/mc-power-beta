@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -17,9 +18,9 @@ class JournalWriterTest {
     Path path = directory.resolve("inventory.journal");
     RecoveryJournal journal = new RecoveryJournal(path);
     Future<?> write;
-    synchronized (journal) {
-      write = JournalWriter.append(journal, new byte[]{1, 2, 3});
-      assertFalse(write.isDone());
+    synchronized (journal.delegate()) {
+      Future<?> blocked = write = JournalWriter.append(journal, new byte[]{1, 2, 3});
+      assertThrows(TimeoutException.class, () -> blocked.get(50, TimeUnit.MILLISECONDS));
       assertFalse(Files.exists(path));
     }
     write.get(5, TimeUnit.SECONDS);

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Build sequentially and export an account-free Prism instance with pinned dependencies."""
+"""Test, build sequentially and export an account-free Prism instance with pinned dependencies."""
 from pathlib import Path
 import argparse,hashlib,json,shutil,subprocess,zipfile
+import loom,run_tests,test_classpaths
+from prepare_platform import main as prepare_platform
 from release_data import pack_version, release_notes, verify_archive
 ROOT=Path(__file__).resolve().parents[1]
 def export_markdown(source,target):
@@ -15,21 +17,23 @@ def export_markdown(source,target):
  text=text.replace('(docs/','('+base+'docs/').replace('(AGENTS.md)','('+base+'AGENTS.md)')
  text=text.replace('(music-assets.md)','('+base+'docs/music-assets.md)').replace('(LICENSE)','(LICENSE.txt)')
  target.write_text(text)
+def build_all(offline):
+ prepare_platform()
+ for directory in loom.builds():loom.run(directory,*loom.package(directory),offline=offline)
 def main():
  version=pack_version();release_notes()
  parser=argparse.ArgumentParser();parser.add_argument('--skip-build',action='store_true');parser.add_argument('--offline',action='store_true',help='Use cached Gradle dependencies');args=parser.parse_args()
- offline=['--offline'] if args.offline else []
  build_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
  build_clean=not subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip()
  for entry in json.loads((ROOT/'vendor/libraries/manifest.json').read_text()):
   source=ROOT/entry['file']
   assert hashlib.sha256(source.read_bytes()).hexdigest()==entry['sha256'],f'Library changed: {source.name}'
  if not args.skip_build:
-  subprocess.run(['bash','./gradlew','-p','input-api','--no-daemon',*offline,'build'],cwd=ROOT,check=True)
-  for component in ['creative','building','worldedit']:
-   subprocess.run(['bash','./gradlew','--no-daemon',*offline,'build'],cwd=ROOT/'modules'/component,check=True)
-  subprocess.run(['python3','tools/build_utilities.py',*offline],cwd=ROOT,check=True)
-  subprocess.run(['bash','./gradlew','--no-daemon',*offline,'build'],cwd=ROOT,check=True)
+  # Tests go first when they can. A changed build input needs one pass over the builds before them.
+  if test_classpaths.current():
+   run_tests.run(rerun=True);print('Building',flush=True);build_all(args.offline)
+  else:
+   print('Building',flush=True);test_classpaths.refresh(package=True,offline=args.offline);run_tests.run(rerun=True)
  out=ROOT/'dist';out.mkdir(exist_ok=True);stage=out/'Power Beta'
  if stage.exists():shutil.rmtree(stage)
  shutil.copytree(ROOT/'pack',stage)

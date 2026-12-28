@@ -48,19 +48,4 @@ class MinimapMobHeadsTest {
     assertTrue(heads.held()); assertFalse(heads.toggled());
   }
 
-  @Test void sessionActionsNeverChangePersistedMapPreferencesOrLegacyActionIds() {
-    var gson = new Gson(); var settings = new MapSettings();
-    settings.middleClickAction = 3; settings.radar = false; settings.worldMapRadarIcons = true;
-    String before = gson.toJson(settings);
-    var heads = new MinimapMobHeads(); heads.toggle(); heads.press(); heads.sample(false, true); heads.clear();
-    assertEquals(before, gson.toJson(settings));
-    for (int action = 0; action <= 5; action++) {
-      var restored = gson.fromJson("{\"middleClickAction\":" + action + "}", MapSettings.class);
-      assertEquals(action, restored.middleClickAction);
-      assertDoesNotThrow(restored::validate);
-    }
-    for (var base : local.luke.power.config.DefaultBases.Base.values())
-      assertEquals(5, local.luke.power.config.DefaultBases.value(base, "maps.middleClickAction",
-          new com.google.gson.JsonPrimitive(5)).getAsInt());
-  }
 }

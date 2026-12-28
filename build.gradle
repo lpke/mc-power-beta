@@ -71,6 +71,8 @@ tasks.withType(JavaCompile).configureEach { options.release = 17 }
 tasks.withType(AbstractArchiveTask).configureEach { preserveFileTimestamps = false; reproducibleFileOrder = true }
 
 jar {
+    // remapJar compresses the release jar. Compressing 340 MB of music here as well only costs time.
+    entryCompression = ZipEntryCompression.STORED
     from('LICENSE')
     from(zipTree(file('input-api/build/libs/power-beta-input-1.0.0.jar'))) { exclude 'META-INF/MANIFEST.MF' }
 }

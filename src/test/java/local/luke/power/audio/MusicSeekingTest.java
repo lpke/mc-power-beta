@@ -149,14 +149,15 @@ class MusicSeekingTest {
   @Test void repeatedInitializationPreservesTheExactRemainingPcm() throws Exception {
     SoundSystemConfig.setLogger(new SoundSystemLogger());
     SoundSystemConfig.setCodec("ogg",CodecJOrbis.class);
-    var url=getClass().getResource("/assets/powerbeta/music/calm1.ogg");
-    assertNotNull(url);
-    assertTrue(MusicSeeking.oggDuration(url)>250);
-    double position=123.45;
-    MusicSeeking.request("music:calm1.ogg","BgMusic",url,"calm1.ogg",position);
+    assertTrue(MusicSeeking.oggDuration(getClass().getResource("/assets/powerbeta/music/calm1.ogg"))>250);
+    // Eight seconds still spans many decoder buffers either side of the seek.
+    var url=getClass().getResource("/assets/power_beta/stationapi/sounds/sound/ambient/underwater/loop/additions/ultra_rare5.ogg");
+    assertEquals(8.1,MusicSeeking.oggDuration(url),.1);
+    double position=5.43;
+    MusicSeeking.request("music:calm1.ogg","BgMusic",url,"ultra_rare5.ogg",position);
     MusicSeeking.Prepared prepared=null;
     long deadline=System.nanoTime()+20_000_000_000L;
-    while(prepared==null&&System.nanoTime()<deadline){prepared=MusicSeeking.take();if(prepared==null)Thread.sleep(10);}
+    while(prepared==null&&System.nanoTime()<deadline){prepared=MusicSeeking.take();if(prepared==null)Thread.sleep(1);}
     assertNotNull(prepared);
     assertEquals(position,prepared.seconds(),.001);
     var handoff=MusicSeeking.publish(prepared);
@@ -176,7 +177,7 @@ class MusicSeekingTest {
           expected.update(b.audioData,offset,b.audioData.length-offset);expectedCount+=b.audioData.length-offset;
         }
       }finally{original.cleanup();}
-      assertEquals(expectedCount,count);assertArrayEquals(expected.digest(),actual.digest());
+      assertTrue(count>400_000);assertEquals(expectedCount,count);assertArrayEquals(expected.digest(),actual.digest());
     }finally{seek.cleanup();MusicSeeking.cancel();}
     assertFalse(new SeekCodec().initialize(handoff),"handoff reused by a second decoder");
   }

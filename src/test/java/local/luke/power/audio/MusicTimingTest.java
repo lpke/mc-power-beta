@@ -21,17 +21,6 @@ class MusicTimingTest {
     assertEquals("Not playing. 1 minute until next track", MusicTiming.status(1201));
   }
 
-  @Test void oldConfigsAcquireTheNewDefaultsAndNewValuesRoundTrip() {
-    var gson = new com.google.gson.Gson();
-    var old = gson.fromJson("{}", AudioSettings.class);
-    assertTrue(old.waitBetweenTracks);
-    assertFalse(old.delayQueuedTracks);
-    old.waitBetweenTracks = false; old.delayQueuedTracks = true;
-    var restored = gson.fromJson(gson.toJson(old), AudioSettings.class);
-    assertFalse(restored.waitBetweenTracks);
-    assertTrue(restored.delayQueuedTracks);
-  }
-
   @Test void builtInTitlesDoNotRenameUnknownFiles() {
     assertEquals("calm1.ogg (Minecraft)", BuiltinMusic.label("calm1.ogg"));
     assertEquals("nuance2.ogg (Oxygène)", BuiltinMusic.label("nuance2.ogg"));

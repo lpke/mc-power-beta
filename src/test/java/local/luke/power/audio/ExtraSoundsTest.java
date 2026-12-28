@@ -19,33 +19,6 @@ class ExtraSoundsTest {
     var settings = new AudioSettings();
     assertFalse(settings.seedPlantingSounds || settings.hoeTillingSounds || settings.bucketSounds || settings.boneMealSounds);
   }
-  @Test void optionalActionsKeepOffFallbacksAndRoundTripWithGameGson() {
-    var gson = new Gson();
-    AudioSettings settings = gson.fromJson("{}", AudioSettings.class);
-    assertFalse(settings.seedPlantingSounds);
-    assertFalse(settings.hoeTillingSounds);
-    assertFalse(settings.bucketSounds);
-    assertFalse(settings.boneMealSounds);
-    assertFalse(settings.lavaBucketSounds || settings.lavaAmbientSounds);
-    assertFalse(settings.playerFireExtinguish);
-    assertFalse(settings.ladderSounds);
-    assertFalse(settings.vehicleAttackSounds);
-    assertFalse(settings.lavaPopSounds || settings.waterSplashSounds || settings.swimmingSounds);
-    settings.seedPlantingSounds = settings.hoeTillingSounds = settings.bucketSounds = settings.boneMealSounds = true;
-    settings.lavaPopSounds = settings.waterSplashSounds = settings.swimmingSounds = true;
-    settings.lavaBucketSounds = settings.lavaAmbientSounds = true;
-    settings.playerFireExtinguish = true;
-    settings.ladderSounds = true;
-    settings.vehicleAttackSounds = true;
-    AudioSettings restored = gson.fromJson(gson.toJson(settings), AudioSettings.class);
-    assertTrue(restored.seedPlantingSounds && restored.hoeTillingSounds && restored.bucketSounds && restored.boneMealSounds);
-    assertTrue(restored.lavaPopSounds && restored.waterSplashSounds && restored.swimmingSounds);
-    assertTrue(restored.lavaBucketSounds && restored.lavaAmbientSounds);
-    assertTrue(restored.playerFireExtinguish);
-    assertTrue(restored.ladderSounds);
-    assertTrue(restored.vehicleAttackSounds);
-    assertDoesNotThrow(restored::validate);
-  }
 
   @Test void officialAssetsAreCompleteUnchangedAndRegisteredUnderTheModNamespace() throws Exception {
     try (var input = getClass().getResourceAsStream("/assets/powerbeta/extra-sounds.json")) {

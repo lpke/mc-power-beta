@@ -51,10 +51,4 @@ class CapeAnglesTest {
     }
     return enter<exit;
   }
-  @Test void existingProfilesGetTheDefaultAndAnOptOutSurvivesGson289() {
-    var gson=new Gson();var defaults=gson.fromJson("{}",VisualSettings.class);
-    assertTrue(defaults.limitCapeRotation);
-    defaults.limitCapeRotation=false;
-    assertFalse(gson.fromJson(gson.toJson(defaults),VisualSettings.class).limitCapeRotation);
-  }
 }

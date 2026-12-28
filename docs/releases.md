@@ -14,7 +14,7 @@ The original unversioned work is collected under 1.0.0.
 1. Update code and add user-visible changes under Unreleased.
 2. When a release is requested, move those bullets into `## [X.Y.Z] - YYYY-MM-DD`
    and set `mod_version` in `gradle.properties` to the same version.
-3. Run `python3 tools/release.py --check` and the relevant tests. Test runtime
+3. Run `python3 tools/release.py --check` and `python3 tools/run_tests.py`. Test runtime
    changes in a disposable Prism clone. Review the ZIP for private data.
 4. With permission, commit and push the reviewed changes to `main`. The website
    checkout must also be clean, on `main`, pushed, and linked to the correct Vercel

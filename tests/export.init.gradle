@@ -1,0 +1,20 @@
+// Writes the classpaths a module's own build gives its code and tests. tools/test_classpaths.py
+// applies it with --init-script, so the release builds need no changes.
+import groovy.json.JsonOutput
+
+rootProject {
+    afterEvaluate { project ->
+        project.tasks.register('exportClasspaths') {
+            def sets = project.sourceSets
+            doLast {
+                def outputs = [sets.main, sets.test].collectMany { it.output.files }
+                def paths = { files -> (files.files - outputs)*.absolutePath }
+                new File(project.property('exportTo') as String).text = JsonOutput.toJson(
+                    compile: paths(sets.main.compileClasspath),
+                    testCompile: paths(sets.test.compileClasspath),
+                    testRuntime: paths(sets.test.runtimeClasspath),
+                    processors: paths(sets.main.annotationProcessorPath))
+            }
+        }
+    }
+}

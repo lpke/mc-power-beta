@@ -34,8 +34,9 @@ review their changes. Never run Loom builds concurrently, including in subagents
 
 ## Repository and safety
 
-- Java 21 and Python 3. `python3 tools/build_pack.py --offline` builds sequentially,
-  runs tests and exports Prism. Omit `--offline` only when dependencies need fetching.
+- Java 21 and Python 3. `python3 tools/run_tests.py` runs every unit test in seconds;
+  use it while working. `python3 tools/build_pack.py --offline` runs the tests, builds
+  sequentially and exports Prism. Omit `--offline` only when dependencies need fetching.
 - `src/` owns integration, settings/UI, audio and overlays. `input-api/` bridges
   modules. Creative, building and WorldEdit have independent builds; other modules
   use `source-build/modules.json`. Do not build from their upstream Gradle files.
